@@ -1,6 +1,4 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
+# Dependencies
 /node_modules
 /.pnp
 .pnp.*
@@ -10,32 +8,49 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
-/coverage
-
-# next.js
+# Next.js Build Output
 /.next/
 /out/
-
-# production
 /build
 
-# misc
-.DS_Store
-*.pem
+# Environment Files
+.env
+.env*.local
+.env.development
+.env.test
+.env.production
+!.env.example
 
-# debug
+# File Upload Storage (Local uploaded files shouldn't be tracked in git)
+/storage/
+/storage/uploads/
+*.sqlite
+*.sqlite3
+
+# Logs & Debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+*.log
 
-# env files (can opt-in for committing if needed)
-.env*
+# Testing & Coverage
+/coverage
 
-# vercel
-.vercel
+# Operating System Files
+.DS_Store
+Thumbs.db
+desktop.ini
 
-# typescript
+# IDE & Editor Settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# TypeScript / Turbopack Caches
 *.tsbuildinfo
 next-env.d.ts
+
+# Vercel
+.vercel

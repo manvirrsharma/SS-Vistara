@@ -1,0 +1,614 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  OWNER
+  STAFF
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ContactType {
+  BUYER
+  LANDOWNER
+  PROPERTY_OWNER
+  TENANT
+  OTHER
+}
+
+enum PropertyType {
+  BUILDING
+  FLAT
+  LAND
+  RENTAL_PROPERTY
+}
+
+enum PropertyStatus {
+  AVAILABLE
+  ON_HOLD
+  BOOKED
+  SOLD
+  INACTIVE
+}
+
+enum LeadSource {
+  META_ADS
+  WEBSITE
+  PHONE_CALL
+  WALK_IN
+  REFERRAL
+  PROPERTY_PORTAL
+  SOCIAL_MEDIA
+  OTHER
+}
+
+enum FunnelStage {
+  NEW_LEAD
+  QUALIFICATION
+  CONTACTED
+  SITE_VISIT_SCHEDULED
+  SITE_VISIT_COMPLETED
+  FOLLOW_UP_NEGOTIATION
+  BOOKED
+  CLOSED_WON
+  CLOSED_LOST
+}
+
+enum CallOutcome {
+  ANSWERED
+  NO_ANSWER
+  BUSY
+  CALLBACK_REQUESTED
+  WRONG_NUMBER
+  OTHER
+}
+
+enum SiteVisitStatus {
+  SCHEDULED
+  COMPLETED
+  NO_SHOW
+  CANCELLED
+}
+
+enum FollowUpActionType {
+  CALL
+  SITE_VISIT
+  WHATSAPP_MANUAL
+  MEETING
+  DOCUMENT_COLLECTION
+  OTHER
+}
+
+enum FollowUpStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum ActivityType {
+  LEAD_CREATED
+  CALL_LOGGED
+  NOTE_ADDED
+  STAGE_CHANGED
+  PROPERTY_LINKED
+  SITE_VISIT_SCHEDULED
+  SITE_VISIT_COMPLETED
+  FOLLOW_UP_CREATED
+  FOLLOW_UP_COMPLETED
+  DEAL_CREATED
+  BOOKING_UPDATED
+  DEAL_CLOSED
+  LEAD_LOST
+  LEAD_REASSIGNED
+  PROPERTY_CREATED
+  DEAL_UPDATED
+  RENT_COLLECTED
+  OTHER
+}
+
+enum DealType {
+  FLAT_SALE
+  LAND_SALE
+}
+
+enum DealStatus {
+  NEGOTIATION
+  BOOKED
+  CLOSED
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum RentalAgreementStatus {
+  ACTIVE
+  EXPIRED
+  TERMINATED
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  UPI
+  CHEQUE
+  OTHER
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String
+  name         String
+  phone        String?
+  jobTitle     String?
+  role         Role          @default(STAFF)
+  status       AccountStatus @default(ACTIVE)
+  notes        String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  assignedProperties Property[]         @relation("PropertyAssignedStaff")
+  assignedContacts   Contact[]          @relation("ContactAssignedStaff")
+  createdContacts    Contact[]          @relation("ContactCreatedBy")
+  assignedLeads      Lead[]             @relation("LeadAssignedStaff")
+  createdLeads       Lead[]             @relation("LeadCreatedBy")
+  assignedDeals      Deal[]             @relation("DealAssignedStaff")
+  assignedTasks      Task[]             @relation("TaskAssignedStaff")
+  createdTasks       Task[]             @relation("TaskCreatedBy")
+  assignedFollowUps  FollowUp[]         @relation("FollowUpAssignedStaff")
+  createdFollowUps   FollowUp[]         @relation("FollowUpCreatedBy")
+  assignedSiteVisits SiteVisit[]        @relation("SiteVisitAssignedStaff")
+  assignedRentals    RentalAgreement[]  @relation("RentalAssignedStaff")
+  expenses           Expense[]
+  activityLogs       ActivityLog[]
+  activities         Activity[]         @relation("UserActivities")
+  createdCollections RentCollection[]   @relation("CollectionCreatedBy")
+  documents          Document[]
+  callLogs           CallLog[]          @relation("StaffCallLogs")
+}
+
+model Contact {
+  id           String      @id @default(uuid())
+  name         String
+  phone        String
+  email        String?
+  type         ContactType
+  address      String?
+  notes        String?
+  assignedToId String?
+  createdById  String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  assignedTo User? @relation("ContactAssignedStaff", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy  User? @relation("ContactCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  ownedProperties  Property[]        @relation("PropertyOwnerContact")
+  leads            Lead[]
+  dealsAsBuyer     Deal[]            @relation("DealBuyerContact")
+  rentalAgreements RentalAgreement[] @relation("RentalTenantContact")
+  tasks            Task[]
+  documents        Document[]
+
+  @@index([phone])
+  @@index([type])
+}
+
+model Property {
+  id           String         @id @default(uuid())
+  name         String
+  type         PropertyType
+  parentBuildingId String?
+  address      String
+  locality     String
+  city         String
+  state        String
+  area         Decimal?       @db.Decimal(12, 2)
+  areaUnit     String?        @default("sq ft")
+  askingPrice  Decimal?       @db.Decimal(15, 2)
+  monthlyRent  Decimal?       @db.Decimal(12, 2)
+  ownerId      String?
+  status       PropertyStatus @default(AVAILABLE)
+  description  String?
+  notes        String?
+  assignedToId String?
+
+  exclusiveSellingActive   Boolean   @default(false)
+  exclusiveAgreementStart  DateTime?
+  exclusiveAgreementEnd    DateTime?
+
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  parentBuilding   Property?         @relation("BuildingFlats", fields: [parentBuildingId], references: [id], onDelete: Restrict)
+  flats            Property[]        @relation("BuildingFlats")
+  owner            Contact?          @relation("PropertyOwnerContact", fields: [ownerId], references: [id], onDelete: SetNull)
+  assignedTo       User?             @relation("PropertyAssignedStaff", fields: [assignedToId], references: [id], onDelete: SetNull)
+  deals            Deal[]
+  rentalAgreements RentalAgreement[]
+  tasks            Task[]
+  expenses         Expense[]
+  documents        Document[]
+  leadInterests    LeadPropertyInterest[]
+  siteVisits       SiteVisit[]
+  activities       Activity[]
+
+  @@index([type])
+  @@index([status])
+  @@index([parentBuildingId])
+  @@index([locality, city])
+}
+
+model Lead {
+  id              String        @id @default(uuid())
+  contactId       String
+  source          LeadSource    @default(PHONE_CALL)
+  sourceDetail    String?
+  interestedType  PropertyType?
+  stage           FunnelStage   @default(NEW_LEAD)
+  qualificationStatus String?   @default("UNQUALIFIED")
+  budgetMin       Decimal?      @db.Decimal(15, 2)
+  budgetMax       Decimal?      @db.Decimal(15, 2)
+  preferredLocation String?
+  preferredConfig String?
+  buyingTimeline  String?
+  purposeOfPurchase String?
+  lastContactDate DateTime?
+  nextAction      String?
+  lostReason      String?
+  reopenedReason  String?
+  assignedToId    String?
+  createdById     String?
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  contact          Contact               @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  assignedTo       User?                 @relation("LeadAssignedStaff", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy        User?                 @relation("LeadCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  deals            Deal[]
+  propertyInterests LeadPropertyInterest[]
+  stageHistory     LeadStageHistory[]
+  activities       Activity[]
+  followUps        FollowUp[]
+  siteVisits       SiteVisit[]
+  callLogs         CallLog[]
+
+  @@index([stage])
+  @@index([assignedToId])
+  @@index([contactId])
+  @@index([source])
+}
+
+model LeadPropertyInterest {
+  id         String   @id @default(uuid())
+  leadId     String
+  propertyId String
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  lead     Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([leadId, propertyId])
+  @@index([leadId])
+  @@index([propertyId])
+}
+
+model LeadStageHistory {
+  id         String      @id @default(uuid())
+  leadId     String
+  fromStage  FunnelStage?
+  toStage    FunnelStage
+  reason     String?
+  changedById String?
+  createdAt  DateTime    @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([createdAt])
+}
+
+model Activity {
+  id          String       @id @default(uuid())
+  leadId      String?
+  propertyId  String?
+  dealId      String?
+  siteVisitId String?
+  userId      String?
+  type        ActivityType
+  description String
+  metadata    Json?
+  createdAt   DateTime     @default(now())
+
+  lead      Lead?      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  property  Property?  @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  deal      Deal?      @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  siteVisit SiteVisit? @relation(fields: [siteVisitId], references: [id], onDelete: SetNull)
+  user      User?      @relation("UserActivities", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([leadId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model CallLog {
+  id           String      @id @default(uuid())
+  leadId       String
+  staffId      String
+  callTime     DateTime    @default(now())
+  outcome      CallOutcome @default(ANSWERED)
+  notes        String?
+  interestLevel String?
+  nextAction   String?
+  nextFollowUp DateTime?
+  createdAt    DateTime    @default(now())
+
+  lead  Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  staff User @relation("StaffCallLogs", fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([staffId])
+  @@index([callTime])
+}
+
+model SiteVisit {
+  id            String          @id @default(uuid())
+  leadId        String
+  propertyId    String
+  staffId       String
+  scheduledDate DateTime
+  status        SiteVisitStatus @default(SCHEDULED)
+  buyerFeedback String?
+  objections    String?
+  nextAction    String?
+  notes         String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  lead       Lead       @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  property   Property   @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  staff      User       @relation("SiteVisitAssignedStaff", fields: [staffId], references: [id], onDelete: Cascade)
+  activities Activity[]
+
+  @@index([leadId])
+  @@index([propertyId])
+  @@index([staffId])
+  @@index([scheduledDate])
+  @@index([status])
+}
+
+model FollowUp {
+  id           String             @id @default(uuid())
+  leadId       String?
+  assignedToId String
+  createdById  String?
+  dueDate      DateTime
+  actionType   FollowUpActionType @default(CALL)
+  description  String
+  status       FollowUpStatus     @default(PENDING)
+  completedAt  DateTime?
+  outcomeNotes String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  lead       Lead? @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  assignedTo User  @relation("FollowUpAssignedStaff", fields: [assignedToId], references: [id], onDelete: Cascade)
+  createdBy  User? @relation("FollowUpCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([assignedToId])
+  @@index([status])
+  @@index([dueDate])
+  @@index([leadId])
+}
+
+model Deal {
+  id                 String     @id @default(uuid())
+  propertyId         String
+  buyerId            String
+  leadId             String?
+  assignedToId       String?
+  dealType           DealType
+  status             DealStatus @default(NEGOTIATION)
+  askingPrice        Decimal    @db.Decimal(15, 2)
+  agreedPrice        Decimal?   @db.Decimal(15, 2)
+  tokenAmount        Decimal?   @db.Decimal(15, 2)
+  expectedCommission Decimal?   @db.Decimal(15, 2)
+  commissionReceived Decimal?   @db.Decimal(15, 2)
+  expectedClosingDate DateTime?
+  actualClosingDate  DateTime?
+  notes              String?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  property   Property   @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  buyer      Contact    @relation("DealBuyerContact", fields: [buyerId], references: [id], onDelete: Restrict)
+  lead       Lead?      @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  assignedTo User?      @relation("DealAssignedStaff", fields: [assignedToId], references: [id], onDelete: SetNull)
+  tasks      Task[]
+  expenses   Expense[]
+  documents  Document[]
+  activities Activity[]
+
+  @@index([status])
+  @@index([dealType])
+  @@index([assignedToId])
+}
+
+model Task {
+  id           String       @id @default(uuid())
+  title        String
+  description  String?
+  assignedToId String?
+  createdById  String?
+  contactId    String?
+  propertyId   String?
+  dealId       String?
+  rentalId     String?
+  dueDate      DateTime?
+  priority     TaskPriority @default(NORMAL)
+  status       TaskStatus   @default(PENDING)
+  completedAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  assignedTo User?            @relation("TaskAssignedStaff", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy  User?            @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  contact    Contact?         @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  property   Property?        @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  deal       Deal?            @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  rental     RentalAgreement? @relation(fields: [rentalId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([assignedToId])
+  @@index([dueDate])
+}
+
+model RentalAgreement {
+  id              String                @id @default(uuid())
+  propertyId      String
+  tenantId        String
+  assignedToId    String?
+  startDate       DateTime
+  endDate         DateTime
+  monthlyRent     Decimal               @db.Decimal(12, 2)
+  securityDeposit Decimal?              @db.Decimal(12, 2)
+  rentDueDay      Int                   @default(1)
+  status          RentalAgreementStatus @default(ACTIVE)
+  notes           String?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  property     Property         @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+  tenant       Contact          @relation("RentalTenantContact", fields: [tenantId], references: [id], onDelete: Restrict)
+  assignedTo   User?            @relation("RentalAssignedStaff", fields: [assignedToId], references: [id], onDelete: SetNull)
+  rentPayments RentPayment[]
+  tasks        Task[]
+  documents    Document[]
+
+  @@index([status])
+  @@index([propertyId])
+  @@index([tenantId])
+}
+
+model RentPayment {
+  id                String   @id @default(uuid())
+  rentalAgreementId String
+  periodMonth       Int
+  periodYear        Int
+  amountDue         Decimal  @db.Decimal(12, 2)
+  dueDate           DateTime
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  rentalAgreement RentalAgreement  @relation(fields: [rentalAgreementId], references: [id], onDelete: Cascade)
+  collections     RentCollection[]
+
+  @@unique([rentalAgreementId, periodYear, periodMonth])
+  @@index([rentalAgreementId])
+  @@index([periodYear, periodMonth])
+}
+
+model RentCollection {
+  id            String        @id @default(uuid())
+  rentPaymentId String
+  amountPaid    Decimal       @db.Decimal(12, 2)
+  paymentDate   DateTime
+  paymentMethod PaymentMethod @default(BANK_TRANSFER)
+  referenceNote String?
+  collectedById String?
+  createdAt     DateTime      @default(now())
+
+  rentPayment RentPayment @relation(fields: [rentPaymentId], references: [id], onDelete: Cascade)
+  collectedBy User?       @relation("CollectionCreatedBy", fields: [collectedById], references: [id], onDelete: SetNull)
+  documents   Document[]
+
+  @@index([rentPaymentId])
+  @@index([paymentDate])
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  date        DateTime
+  category    String
+  amount      Decimal  @db.Decimal(12, 2)
+  description String
+  propertyId  String?
+  dealId      String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  property  Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  deal      Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  createdBy User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([category])
+  @@index([date])
+}
+
+model Document {
+  id          String   @id @default(uuid())
+  title       String
+  fileName    String
+  fileSize    Int
+  mimeType    String
+  storageKey  String
+  uploadedById String?
+  createdAt   DateTime @default(now())
+
+  propertyId        String?
+  contactId         String?
+  dealId            String?
+  rentalAgreementId String?
+  rentCollectionId  String?
+
+  uploadedBy      User?            @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  property        Property?        @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  contact         Contact?         @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  deal            Deal?            @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  rentalAgreement RentalAgreement? @relation(fields: [rentalAgreementId], references: [id], onDelete: Cascade)
+  rentCollection  RentCollection?  @relation(fields: [rentCollectionId], references: [id], onDelete: Cascade)
+
+  @@index([propertyId])
+  @@index([contactId])
+  @@index([dealId])
+  @@index([rentalAgreementId])
+}
+
+model ActivityLog {
+  id          String   @id @default(uuid())
+  userId      String?
+  action      String
+  entityType  String
+  entityId    String
+  description String
+  createdAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@index([userId])
+}

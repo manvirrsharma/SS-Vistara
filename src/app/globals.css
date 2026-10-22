@@ -1,26 +1,46 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  /* Warm neutral boutique real estate palette */
+  --bg-app: #F7F6F2;
+  --surface: #FFFFFF;
+  --surface-muted: #F2F0EB;
+  --surface-subtle: #FAF9F5;
+  
+  --text-primary: #111210;
+  --text-secondary: #4B4D46;
+  --text-muted: #63655D;
+  
+  --border: #E7E5DE;
+  --border-subtle: #EFECE6;
+  
+  --primary: #405B48;
+  --primary-hover: #344A3A;
+  --primary-surface: #EDF2EC;
+  --primary-text: #2C4233;
+  
+  --warning: #986C2D;
+  --warning-surface: #F9F4EB;
+  --warning-border: #E8D9BD;
+  
+  --danger: #A5423B;
+  --danger-surface: #FBF1F0;
+  --danger-border: #EFC5C2;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --info: #465F7A;
+  --info-surface: #EDF3F8;
+  --info-border: #C8D9E8;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Tabular figures for financial numbers */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
