@@ -79,62 +79,84 @@ export function AppShell({ children, user }: AppShellProps) {
   return (
     <div className="min-h-screen bg-[#F7F6F2] text-[#111210] flex flex-col md:flex-row antialiased font-sans">
       {/* Mobile Top Header */}
-      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-[#E7E5DE] sticky top-0 z-40">
+      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-white/95 backdrop-blur border-b border-[#E7E5DE] sticky top-0 z-40">
         <div className="flex items-center space-x-2">
-          <span className="font-serif text-base font-medium tracking-tight text-[#111210]">
+          <span className="font-serif text-base font-semibold tracking-tight text-[#111210]">
             EstateCore
           </span>
-          <span className="text-[11px] text-[#4B4D46] font-sans">Agency Operations</span>
+          <span className="text-[10px] text-[#405B48] font-medium bg-[#EDF2EC] px-1.5 py-0.5 rounded border border-[#D0DEC4]">
+            {user.role === "OWNER" ? "Owner" : "Staff"}
+          </span>
         </div>
-        <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-1.5 text-[#4B4D46] hover:text-[#111210] rounded border border-[#E7E5DE] bg-[#FAF9F5]"
-        >
-          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/leads/new"
+            className="p-1.5 text-[#405B48] hover:bg-[#EDF2EC] rounded border border-[#D0DEC4] bg-white transition text-xs flex items-center"
+            title="Quick Capture Lead"
+          >
+            <PhoneCall className="w-4 h-4" />
+          </Link>
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Toggle mobile navigation menu"
+            className="p-1.5 text-[#4B4D46] hover:text-[#111210] rounded border border-[#E7E5DE] bg-[#FAF9F5] active:scale-95 transition"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer Backdrop & Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden fixed inset-x-0 top-[49px] bottom-0 z-40 bg-white p-4 flex flex-col justify-between overflow-y-auto border-b border-[#E7E5DE]">
-          <nav className="space-y-0.5">
-            {navigation.map((item) => {
-              const active = pathname.startsWith(item.href);
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={cn(
-                    "flex items-center px-3 py-2 text-xs font-medium rounded transition-colors",
-                    active
-                      ? "bg-[#EDF2EC] text-[#2C4233] font-semibold"
-                      : "text-[#4B4D46] hover:text-[#111210] hover:bg-[#FAF9F5]"
-                  )}
-                >
-                  <Icon className="w-4 h-4 mr-2.5 opacity-70" />
-                  {item.name}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="pt-4 border-t border-[#E7E5DE] space-y-2">
-            <div className="px-3">
-              <div className="text-xs font-medium text-[#111210]">{user.name}</div>
-              <div className="text-[11px] text-[#4B4D46]">{user.email}</div>
-              <span className="inline-block mt-1 text-[10px] text-[#405B48] font-medium bg-[#EDF2EC] px-1.5 py-0.5 rounded">
-                {user.role === "OWNER" ? "Agency Principal / Owner" : "Staff Member"}
-              </span>
+        <div className="md:hidden fixed inset-0 top-[49px] z-50 bg-black/30 backdrop-blur-[2px] flex flex-col justify-end">
+          <div className="bg-white flex flex-col max-h-[calc(100vh-49px)] w-full overflow-hidden shadow-2xl border-t border-[#E7E5DE]">
+            {/* Scrollable Nav Grid */}
+            <div className="p-4 overflow-y-auto flex-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#63655D] mb-2 px-1">
+                Navigation
+              </div>
+              <nav className="grid grid-cols-2 gap-1.5">
+                {navigation.map((item) => {
+                  const active =
+                    item.href === "/dashboard"
+                      ? pathname === "/dashboard"
+                      : pathname.startsWith(item.href);
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.name}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={cn(
+                        "flex items-center px-3 py-2.5 text-xs font-medium rounded border transition-colors",
+                        active
+                          ? "bg-[#EDF2EC] text-[#2C4233] border-[#D0DEC4] font-semibold"
+                          : "text-[#4B4D46] hover:text-[#111210] bg-[#FAF9F5] border-[#E7E5DE]"
+                      )}
+                    >
+                      <Icon className="w-4 h-4 mr-2 opacity-70 flex-shrink-0" />
+                      <span className="truncate">{item.name}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
             </div>
-            <button
-              onClick={handleLogout}
-              className="w-full flex items-center px-3 py-2 text-xs text-[#A5423B] hover:bg-[#FBF1F0] rounded transition"
-            >
-              <LogOut className="w-4 h-4 mr-2.5" />
-              Sign Out
-            </button>
+
+            {/* User profile & actions */}
+            <div className="p-4 border-t border-[#E7E5DE] bg-[#FAF9F5] flex items-center justify-between">
+              <div className="min-w-0 pr-2">
+                <div className="text-xs font-medium text-[#111210] truncate">{user.name}</div>
+                <div className="text-[11px] text-[#63655D] truncate">{user.email}</div>
+              </div>
+              <button
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="inline-flex items-center px-3 py-1.5 text-xs text-[#A5423B] bg-white border border-[#EFC5C2] rounded hover:bg-[#FBF1F0] transition flex-shrink-0 font-medium cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5 mr-1" />
+                {loggingOut ? "Exiting..." : "Sign Out"}
+              </button>
+            </div>
           </div>
         </div>
       )}
