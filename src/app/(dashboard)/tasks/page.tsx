@@ -27,7 +27,8 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
       include: {
         assignedTo: { select: { id: true, name: true } },
         lead: {
-          include: {
+          select: {
+            id: true,
             contact: { select: { id: true, name: true, phone: true } },
             propertyInterests: {
               include: { property: { select: { name: true } } },
@@ -43,6 +44,14 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
     }),
   ]);
 
+  const serializedFollowUps = followUps.map((f) => ({
+    ...f,
+    dueDate: f.dueDate.toISOString(),
+    completedAt: f.completedAt ? f.completedAt.toISOString() : null,
+    createdAt: f.createdAt.toISOString(),
+    updatedAt: f.updatedAt.toISOString(),
+  }));
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -51,7 +60,7 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
       />
 
       <FollowUpsQueueClient
-        followUps={followUps}
+        followUps={serializedFollowUps}
         staff={staff}
         currentUser={user}
         currentView={resolved.view || "all"}

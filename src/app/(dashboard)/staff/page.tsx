@@ -26,6 +26,12 @@ export default async function StaffPage() {
     },
   });
 
+  const serializedStaffMembers = staffMembers.map((m) => ({
+    ...m,
+    createdAt: m.createdAt.toISOString(),
+    updatedAt: m.updatedAt.toISOString(),
+  }));
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -33,7 +39,7 @@ export default async function StaffPage() {
         subtitle="Manage authorized staff login credentials, portfolio assignments and account status"
       />
 
-      <StaffManagementClient staffMembers={staffMembers} />
+      <StaffManagementClient staffMembers={serializedStaffMembers} />
     </div>
   );
 }

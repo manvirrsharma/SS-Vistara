@@ -45,6 +45,58 @@ export default async function RentalsPage() {
     }),
   ]);
 
+  // Serialize Decimal & Date fields for Client Component compatibility
+  const serializedAgreements = agreements.map((a) => ({
+    ...a,
+    monthlyRent: a.monthlyRent ? Number(a.monthlyRent) : 0,
+    securityDeposit: a.securityDeposit ? Number(a.securityDeposit) : null,
+    startDate: a.startDate.toISOString(),
+    endDate: a.endDate.toISOString(),
+    createdAt: a.createdAt.toISOString(),
+    updatedAt: a.updatedAt.toISOString(),
+    property: a.property
+      ? {
+          ...a.property,
+          area: a.property.area ? Number(a.property.area) : null,
+          askingPrice: a.property.askingPrice ? Number(a.property.askingPrice) : null,
+          monthlyRent: a.property.monthlyRent ? Number(a.property.monthlyRent) : null,
+          createdAt: a.property.createdAt.toISOString(),
+          updatedAt: a.property.updatedAt.toISOString(),
+          exclusiveAgreementStart: a.property.exclusiveAgreementStart
+            ? a.property.exclusiveAgreementStart.toISOString()
+            : null,
+          exclusiveAgreementEnd: a.property.exclusiveAgreementEnd
+            ? a.property.exclusiveAgreementEnd.toISOString()
+            : null,
+        }
+      : a.property,
+    tenant: a.tenant
+      ? {
+          ...a.tenant,
+          createdAt: a.tenant.createdAt.toISOString(),
+          updatedAt: a.tenant.updatedAt.toISOString(),
+        }
+      : a.tenant,
+    rentPayments: a.rentPayments.map((p) => ({
+      ...p,
+      amountDue: Number(p.amountDue),
+      dueDate: p.dueDate.toISOString(),
+      createdAt: p.createdAt.toISOString(),
+      updatedAt: p.updatedAt.toISOString(),
+      collections: p.collections.map((c) => ({
+        ...c,
+        amountPaid: Number(c.amountPaid),
+        paymentDate: c.paymentDate.toISOString(),
+        createdAt: c.createdAt.toISOString(),
+      })),
+    })),
+  }));
+
+  const serializedProperties = rentalProperties.map((p) => ({
+    ...p,
+    monthlyRent: p.monthlyRent ? Number(p.monthlyRent) : null,
+  }));
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -53,8 +105,8 @@ export default async function RentalsPage() {
         subtitle="Active tenancy agreements, monthly obligations, partial payments and rent recovery"
         actions={
           <RecordRentModal
-            agreements={agreements}
-            properties={rentalProperties}
+            agreements={serializedAgreements}
+            properties={serializedProperties}
             tenants={tenants}
             staff={staff}
             currentUserId={user.id}

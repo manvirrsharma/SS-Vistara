@@ -91,7 +91,12 @@ export default async function ContactDetailPage({
         </div>
 
         <ContactActionModals
-          contact={contact}
+          contact={{
+            id: contact.id,
+            name: contact.name,
+            type: contact.type,
+            assignedToId: contact.assignedToId,
+          }}
           availableProperties={availableProperties}
           currentUserId={user.id}
         />

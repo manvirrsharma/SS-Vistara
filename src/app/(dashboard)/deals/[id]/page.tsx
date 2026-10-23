@@ -70,12 +70,13 @@ export default async function DealDetailPage({
 
         <DealUpdateModal
           deal={{
-            ...deal,
-            askingPrice: Number(deal.askingPrice),
+            id: deal.id,
+            status: deal.status,
             agreedPrice: deal.agreedPrice ? Number(deal.agreedPrice) : null,
             tokenAmount: deal.tokenAmount ? Number(deal.tokenAmount) : null,
             expectedCommission: deal.expectedCommission ? Number(deal.expectedCommission) : null,
             commissionReceived: deal.commissionReceived ? Number(deal.commissionReceived) : null,
+            notes: deal.notes,
           }}
           isOwner={isOwner}
         />

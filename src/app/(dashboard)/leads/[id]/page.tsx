@@ -95,23 +95,20 @@ export default async function LeadDetailPage({
   ]);
 
   const serializedLead = {
-    ...lead,
-    budgetMin: lead.budgetMin ? Number(lead.budgetMin) : null,
-    budgetMax: lead.budgetMax ? Number(lead.budgetMax) : null,
+    id: lead.id,
+    stage: lead.stage,
+    assignedToId: lead.assignedToId,
+    contact: {
+      id: lead.contact.id,
+      name: lead.contact.name,
+      phone: lead.contact.phone,
+    },
     propertyInterests: lead.propertyInterests.map((pi) => ({
-      ...pi,
       property: {
-        ...pi.property,
+        id: pi.property.id,
+        name: pi.property.name,
         askingPrice: pi.property.askingPrice ? Number(pi.property.askingPrice) : null,
       },
-    })),
-    deals: lead.deals.map((d) => ({
-      ...d,
-      askingPrice: Number(d.askingPrice),
-      agreedPrice: d.agreedPrice ? Number(d.agreedPrice) : null,
-      tokenAmount: d.tokenAmount ? Number(d.tokenAmount) : null,
-      expectedCommission: d.expectedCommission ? Number(d.expectedCommission) : null,
-      commissionReceived: d.commissionReceived ? Number(d.commissionReceived) : null,
     })),
   };
 

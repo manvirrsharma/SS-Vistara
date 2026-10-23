@@ -46,7 +46,8 @@ export default async function SiteVisitsPage({ searchParams }: SiteVisitsPagePro
       orderBy: { scheduledDate: "desc" },
       include: {
         lead: {
-          include: {
+          select: {
+            id: true,
             contact: { select: { id: true, name: true, phone: true } },
           },
         },
@@ -75,9 +76,16 @@ export default async function SiteVisitsPage({ searchParams }: SiteVisitsPagePro
     }),
   ]);
 
+  const serializedVisits = visits.map((v) => ({
+    ...v,
+    scheduledDate: v.scheduledDate.toISOString(),
+    createdAt: v.createdAt.toISOString(),
+    updatedAt: v.updatedAt.toISOString(),
+  }));
+
   return (
     <SiteVisitsClient
-      initialVisits={visits}
+      initialVisits={serializedVisits}
       staff={staff}
       properties={properties}
       currentUser={user}
