@@ -146,7 +146,7 @@ export default async function DashboardPage() {
       {/* Editorial Header */}
       <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-3 pb-4 border-b border-[#E7E5DE]">
         <div>
-          <h1 className="text-2xl font-normal text-[#111210] tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-normal text-[#111210] tracking-tight">
             Daily Operations Overview
           </h1>
           <p className="text-xs text-[#4B4D46] mt-0.5">
@@ -154,17 +154,17 @@ export default async function DashboardPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto">
           <Link
             href="/leads/new"
-            className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-[#111210] bg-white hover:bg-[#FAF9F5] border border-[#E7E5DE] rounded transition-colors"
+            className="flex-1 sm:flex-initial justify-center inline-flex items-center px-3 py-2 sm:py-1.5 text-xs font-medium text-[#111210] bg-white hover:bg-[#FAF9F5] border border-[#E7E5DE] rounded transition-colors active:scale-95"
           >
             <Plus className="w-3.5 h-3.5 mr-1 text-[#4B4D46]" />
             Capture Lead
           </Link>
           <Link
             href="/properties/new"
-            className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-white bg-[#405B48] hover:bg-[#344A3A] rounded transition-colors"
+            className="flex-1 sm:flex-initial justify-center inline-flex items-center px-3 py-2 sm:py-1.5 text-xs font-medium text-white bg-[#405B48] hover:bg-[#344A3A] rounded transition-colors active:scale-95"
           >
             <Plus className="w-3.5 h-3.5 mr-1" />
             Add Property
@@ -175,39 +175,39 @@ export default async function DashboardPage() {
       {/* Understated Section: 4 Core Operational Metrics */}
       <div className="bg-white border border-[#E7E5DE] rounded divide-y sm:divide-y-0 sm:divide-x divide-[#E7E5DE] grid grid-cols-2 lg:grid-cols-4">
         {/* Metric 1 */}
-        <div className="p-4 sm:p-5">
-          <div className="text-[12px] text-[#4B4D46] font-normal">Available Units</div>
-          <div className="text-2xl font-normal text-[#111210] mt-1 tabular-nums">
+        <div className="p-3.5 sm:p-5">
+          <div className="text-[11px] sm:text-[12px] text-[#4B4D46] font-normal">Available Units</div>
+          <div className="text-xl sm:text-2xl font-normal text-[#111210] mt-0.5 sm:mt-1 tabular-nums">
             {availablePropertiesCount}
           </div>
-          <div className="text-[11px] text-[#63655D] mt-0.5">Ready for booking</div>
+          <div className="text-[10px] sm:text-[11px] text-[#63655D] mt-0.5">Ready for booking</div>
         </div>
 
         {/* Metric 2 */}
-        <div className="p-4 sm:p-5">
-          <div className="text-[12px] text-[#4B4D46] font-normal">Active Leads</div>
-          <div className="text-2xl font-normal text-[#111210] mt-1 tabular-nums">
+        <div className="p-3.5 sm:p-5">
+          <div className="text-[11px] sm:text-[12px] text-[#4B4D46] font-normal">Active Leads</div>
+          <div className="text-xl sm:text-2xl font-normal text-[#111210] mt-0.5 sm:mt-1 tabular-nums">
             {openLeadsCount}
           </div>
-          <div className="text-[11px] text-[#63655D] mt-0.5">In sales pipeline</div>
+          <div className="text-[10px] sm:text-[11px] text-[#63655D] mt-0.5">In sales pipeline</div>
         </div>
 
         {/* Metric 3 */}
-        <div className="p-4 sm:p-5">
-          <div className="text-[12px] text-[#4B4D46] font-normal">Active Deals</div>
-          <div className="text-2xl font-normal text-[#111210] mt-1 tabular-nums">
+        <div className="p-3.5 sm:p-5">
+          <div className="text-[11px] sm:text-[12px] text-[#4B4D46] font-normal">Active Deals</div>
+          <div className="text-xl sm:text-2xl font-normal text-[#111210] mt-0.5 sm:mt-1 tabular-nums">
             {activeDealsCount}
           </div>
-          <div className="text-[11px] text-[#63655D] mt-0.5">Bookings & negotiations</div>
+          <div className="text-[10px] sm:text-[11px] text-[#63655D] mt-0.5">Bookings & negotiations</div>
         </div>
 
         {/* Metric 4 */}
-        <div className="p-4 sm:p-5">
-          <div className="text-[12px] text-[#4B4D46] font-normal">Outstanding Rent</div>
-          <div className="text-2xl font-normal text-[#111210] mt-1 tabular-nums">
+        <div className="p-3.5 sm:p-5">
+          <div className="text-[11px] sm:text-[12px] text-[#4B4D46] font-normal">Outstanding Rent</div>
+          <div className="text-xl sm:text-2xl font-normal text-[#111210] mt-0.5 sm:mt-1 tabular-nums truncate">
             {formatCurrency(outstandingRent)}
           </div>
-          <div className="text-[11px] text-[#63655D] mt-0.5">Due for current month</div>
+          <div className="text-[10px] sm:text-[11px] text-[#63655D] mt-0.5">Due for current month</div>
         </div>
       </div>
 
@@ -236,22 +236,22 @@ export default async function DashboardPage() {
               {pendingFollowUps.map((task) => (
                 <div
                   key={task.id}
-                  className="px-5 py-3 hover:bg-[#FAF9F5] transition-colors flex items-start justify-between gap-4"
+                  className="px-4 sm:px-5 py-3 hover:bg-[#FAF9F5] transition-colors flex items-start justify-between gap-3"
                 >
-                  <div className="space-y-1">
-                    <div className="text-[13px] font-medium text-[#111210]">
+                  <div className="space-y-1 min-w-0">
+                    <div className="text-[13px] font-medium text-[#111210] truncate">
                       {task.description}
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#4B4D46]">
-                      <span className="text-[#986C2D] font-medium">{formatDate(task.dueDate)}</span>
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-[#4B4D46]">
+                      <span className="text-[#986C2D] font-medium whitespace-nowrap">{formatDate(task.dueDate)}</span>
                       <span>&bull;</span>
-                      <span>Assigned to {task.assignedTo?.name}</span>
+                      <span className="truncate">Assigned: {task.assignedTo?.name}</span>
                       {task.lead && (
                         <>
                           <span>&bull;</span>
                           <Link
                             href={`/leads/${task.lead.id}`}
-                            className="text-[#111210] font-medium hover:text-[#405B48]"
+                            className="text-[#111210] font-medium hover:text-[#405B48] truncate"
                           >
                             {task.lead.contact.name}
                           </Link>
@@ -259,7 +259,7 @@ export default async function DashboardPage() {
                       )}
                     </div>
                   </div>
-                  <span className="text-[11px] px-2 py-0.5 bg-[#FAF9F5] border border-[#E7E5DE] rounded text-[#4B4D46]">
+                  <span className="text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 bg-[#FAF9F5] border border-[#E7E5DE] rounded text-[#4B4D46] whitespace-nowrap flex-shrink-0">
                     {task.actionType}
                   </span>
                 </div>
@@ -270,7 +270,7 @@ export default async function DashboardPage() {
 
         {/* Right Column: Upcoming Site Visits (5 Cols) */}
         <div className="lg:col-span-5 bg-white border border-[#E7E5DE] rounded">
-          <div className="px-5 py-3.5 border-b border-[#E7E5DE] flex items-center justify-between">
+          <div className="px-4 sm:px-5 py-3.5 border-b border-[#E7E5DE] flex items-center justify-between">
             <h2 className="text-sm font-medium text-[#111210]">
               Upcoming Site Visits
             </h2>
@@ -289,18 +289,18 @@ export default async function DashboardPage() {
           ) : (
             <div className="divide-y divide-[#E7E5DE]">
               {upcomingSiteVisits.map((visit) => (
-                <div key={visit.id} className="px-5 py-3 hover:bg-[#FAF9F5] text-xs space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-[#111210]">
+                <div key={visit.id} className="px-4 sm:px-5 py-3 hover:bg-[#FAF9F5] text-xs space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-[#111210] truncate">
                       {visit.property.name}
                     </span>
-                    <span className="text-[11px] text-[#405B48] font-medium">
+                    <span className="text-[11px] text-[#405B48] font-medium whitespace-nowrap flex-shrink-0">
                       {formatDate(visit.scheduledDate)}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between text-[#4B4D46]">
-                    <span>Buyer: {visit.lead.contact.name}</span>
-                    <span>Staff: {visit.staff.name}</span>
+                  <div className="flex items-center justify-between text-[#4B4D46] text-[11px]">
+                    <span className="truncate pr-1">Buyer: {visit.lead.contact.name}</span>
+                    <span className="truncate pl-1 flex-shrink-0">Staff: {visit.staff.name}</span>
                   </div>
                 </div>
               ))}
@@ -313,7 +313,7 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Active Deals Progress */}
         <div className="lg:col-span-6 bg-white border border-[#E7E5DE] rounded">
-          <div className="px-5 py-3.5 border-b border-[#E7E5DE] flex items-center justify-between">
+          <div className="px-4 sm:px-5 py-3.5 border-b border-[#E7E5DE] flex items-center justify-between">
             <h2 className="text-sm font-medium text-[#111210]">
               Deals in Progress
             </h2>
@@ -335,17 +335,17 @@ export default async function DashboardPage() {
                 <Link
                   key={deal.id}
                   href={`/deals/${deal.id}`}
-                  className="block px-5 py-3 hover:bg-[#FAF9F5] transition-colors"
+                  className="block px-4 sm:px-5 py-3 hover:bg-[#FAF9F5] transition-colors"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-medium text-[#111210]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-medium text-[#111210] truncate">
                       {deal.property.name}
                     </span>
-                    <StatusBadge status={deal.status} />
+                    <StatusBadge status={deal.status} className="flex-shrink-0" />
                   </div>
-                  <div className="flex items-center justify-between text-xs text-[#4B4D46] mt-1">
-                    <span>Buyer: {deal.buyer.name}</span>
-                    <span className="tabular-nums font-medium text-[#111210]">
+                  <div className="flex items-center justify-between text-xs text-[#4B4D46] mt-1 gap-2">
+                    <span className="truncate">Buyer: {deal.buyer.name}</span>
+                    <span className="tabular-nums font-medium text-[#111210] whitespace-nowrap flex-shrink-0">
                       {deal.agreedPrice
                         ? formatCurrency(Number(deal.agreedPrice))
                         : "In negotiation"}
@@ -359,7 +359,7 @@ export default async function DashboardPage() {
 
         {/* Real Activity Stream */}
         <div className="lg:col-span-6 bg-white border border-[#E7E5DE] rounded">
-          <div className="px-5 py-3.5 border-b border-[#E7E5DE]">
+          <div className="px-4 sm:px-5 py-3.5 border-b border-[#E7E5DE]">
             <h2 className="text-sm font-medium text-[#111210]">
               Recent Activity Stream
             </h2>
@@ -369,16 +369,16 @@ export default async function DashboardPage() {
             {recentActivities.map((act) => (
               <div
                 key={act.id}
-                className="px-5 py-2.5 text-xs flex items-center justify-between hover:bg-[#FAF9F5] transition-colors"
+                className="px-4 sm:px-5 py-2.5 text-xs flex items-center justify-between hover:bg-[#FAF9F5] transition-colors gap-2"
               >
-                <div className="flex items-center space-x-2 text-[#111210] truncate pr-2">
-                  <span className="font-medium text-[#405B48]">
+                <div className="flex items-center space-x-1.5 sm:space-x-2 text-[#111210] truncate min-w-0 pr-1">
+                  <span className="font-medium text-[#405B48] flex-shrink-0">
                     {act.user?.name || "System"}
                   </span>
-                  <span className="text-[#4B4D46]">&mdash;</span>
+                  <span className="text-[#4B4D46] flex-shrink-0">&mdash;</span>
                   <span className="truncate">{act.description}</span>
                 </div>
-                <span className="text-[11px] text-[#63655D] whitespace-nowrap ml-2">
+                <span className="text-[10px] sm:text-[11px] text-[#63655D] whitespace-nowrap ml-1 flex-shrink-0">
                   {formatDate(act.createdAt)}
                 </span>
               </div>

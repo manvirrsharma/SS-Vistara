@@ -233,11 +233,75 @@ export function AppShell({ children, user }: AppShellProps) {
       </aside>
 
       {/* Main Content Workspace */}
-      <main className="flex-1 flex flex-col min-h-screen bg-[#F7F6F2] overflow-x-hidden">
-        <div className="p-5 sm:p-7 lg:p-8 max-w-[1300px] w-full mx-auto flex-1">
+      <main className="flex-1 flex flex-col min-h-screen bg-[#F7F6F2] overflow-x-hidden pb-16 md:pb-0">
+        <div className="p-3.5 sm:p-6 lg:p-8 max-w-[1300px] w-full mx-auto flex-1">
           {children}
         </div>
       </main>
+
+      {/* Mobile Bottom Quick-Action Bar */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-[#E7E5DE] grid grid-cols-5 text-center py-1.5 px-1 shadow-sm">
+        <Link
+          href="/dashboard"
+          className={cn(
+            "flex flex-col items-center justify-center py-1 rounded transition-colors text-[10px]",
+            pathname === "/dashboard"
+              ? "text-[#405B48] font-semibold"
+              : "text-[#63655D] hover:text-[#111210]"
+          )}
+        >
+          <LayoutDashboard className="w-4 h-4 mb-0.5" />
+          <span>Home</span>
+        </Link>
+        <Link
+          href="/leads"
+          className={cn(
+            "flex flex-col items-center justify-center py-1 rounded transition-colors text-[10px]",
+            pathname.startsWith("/leads")
+              ? "text-[#405B48] font-semibold"
+              : "text-[#63655D] hover:text-[#111210]"
+          )}
+        >
+          <Users className="w-4 h-4 mb-0.5" />
+          <span>Leads</span>
+        </Link>
+        <Link
+          href="/calling"
+          className={cn(
+            "flex flex-col items-center justify-center py-1 rounded transition-colors text-[10px]",
+            pathname.startsWith("/calling")
+              ? "text-[#405B48] font-semibold"
+              : "text-[#63655D] hover:text-[#111210]"
+          )}
+        >
+          <PhoneCall className="w-4 h-4 mb-0.5" />
+          <span>Calling</span>
+        </Link>
+        <Link
+          href="/tasks"
+          className={cn(
+            "flex flex-col items-center justify-center py-1 rounded transition-colors text-[10px]",
+            pathname.startsWith("/tasks")
+              ? "text-[#405B48] font-semibold"
+              : "text-[#63655D] hover:text-[#111210]"
+          )}
+        >
+          <CheckSquare className="w-4 h-4 mb-0.5" />
+          <span>Tasks</span>
+        </Link>
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className={cn(
+            "flex flex-col items-center justify-center py-1 rounded transition-colors text-[10px] cursor-pointer",
+            mobileMenuOpen
+              ? "text-[#405B48] font-semibold"
+              : "text-[#63655D] hover:text-[#111210]"
+          )}
+        >
+          <Menu className="w-4 h-4 mb-0.5" />
+          <span>Menu</span>
+        </button>
+      </nav>
     </div>
   );
 }
