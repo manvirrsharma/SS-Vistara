@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { getResourceScope } from "@/lib/permissions";
 import Link from "next/link";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { StatusBadge, PageHeader } from "@/components/StatusBadge";
@@ -22,10 +23,10 @@ export default async function DealsPage({ searchParams }: DealsPageProps) {
   const statusFilter = resolved.status || "ALL";
   const typeFilter = resolved.type || "ALL";
 
-  const isOwner = user.role === "OWNER";
+  const scope = getResourceScope(user.role, "deals", "view");
   const whereClause: any = {};
 
-  if (!isOwner) {
+  if (scope === "ASSIGNED_ONLY") {
     whereClause.assignedToId = user.id;
   }
 

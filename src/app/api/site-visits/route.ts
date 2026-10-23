@@ -1,41 +1,76 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { hasPermission, getResourceScope } from "@/lib/permissions";
+import { scheduleSiteVisit } from "@/lib/funnel/siteVisitService";
+import { SiteVisitStatus } from "@prisma/client";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
     const user = await requireAuth();
+
+    if (!hasPermission(user.role, "site_visits", "view")) {
+      return NextResponse.json(
+        { error: `FORBIDDEN: Role '${user.role}' lacks permission to view site visits.` },
+        { status: 403 }
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const status = searchParams.get("status");
     const propertyId = searchParams.get("propertyId");
+    const leadId = searchParams.get("leadId");
+    const staffId = searchParams.get("staffId");
 
+    const scope = getResourceScope(user.role, "site_visits", "view");
     const where: any = {};
-    if (user.role !== "OWNER") {
+
+    if (scope === "ASSIGNED_ONLY") {
       where.staffId = user.id;
+    } else if (staffId && staffId !== "ALL") {
+      where.staffId = staffId;
     }
+
     if (status && status !== "ALL") {
-      where.status = status;
+      where.status = status as SiteVisitStatus;
     }
+
     if (propertyId && propertyId !== "ALL") {
       where.propertyId = propertyId;
     }
 
+    if (leadId && leadId !== "ALL") {
+      where.leadId = leadId;
+    }
+
     const visits = await prisma.siteVisit.findMany({
       where,
-      orderBy: { scheduledDate: "asc" },
+      orderBy: { scheduledDate: "desc" },
       include: {
         lead: {
           include: {
             contact: { select: { id: true, name: true, phone: true } },
           },
         },
-        property: { select: { id: true, name: true, address: true, locality: true } },
+        property: {
+          select: {
+            id: true,
+            name: true,
+            address: true,
+            locality: true,
+            type: true,
+            project: { select: { id: true, name: true, code: true } },
+          },
+        },
         staff: { select: { id: true, name: true } },
       },
     });
 
     return NextResponse.json({ visits });
   } catch (error: any) {
+    console.error("GET /api/site-visits error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
@@ -43,88 +78,41 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const user = await requireAuth();
+
+    if (!hasPermission(user.role, "site_visits", "create")) {
+      return NextResponse.json(
+        { error: `FORBIDDEN: Role '${user.role}' lacks permission to schedule site visits.` },
+        { status: 403 }
+      );
+    }
+
     const data = await req.json();
 
     if (!data.leadId || !data.propertyId || !data.scheduledDate) {
       return NextResponse.json(
-        { error: "Lead ID, Property ID and Scheduled Date/Time are required." },
+        { error: "Lead ID, Property ID, and Scheduled Date/Time are required." },
         { status: 400 }
       );
     }
 
-    const lead = await prisma.lead.findUnique({
-      where: { id: data.leadId },
-      include: { contact: true },
-    });
-
-    const property = await prisma.property.findUnique({
-      where: { id: data.propertyId },
-    });
-
-    if (!lead || !property) {
-      return NextResponse.json({ error: "Lead or Property not found." }, { status: 404 });
-    }
-
-    const siteVisit = await prisma.siteVisit.create({
-      data: {
-        leadId: data.leadId,
-        propertyId: data.propertyId,
-        staffId: data.staffId || user.id,
-        scheduledDate: new Date(data.scheduledDate),
-        status: data.status || "SCHEDULED",
-        notes: data.notes || null,
-        nextAction: data.nextAction || null,
-      },
-    });
-
-    // Ensure property is in lead's interested list
-    await prisma.leadPropertyInterest.upsert({
-      where: {
-        leadId_propertyId: {
-          leadId: data.leadId,
-          propertyId: data.propertyId,
-        },
-      },
-      update: {},
-      create: {
-        leadId: data.leadId,
-        propertyId: data.propertyId,
-      },
-    });
-
-    // Advance stage to SITE_VISIT_SCHEDULED if currently earlier
-    if (lead.stage === "NEW_LEAD" || lead.stage === "QUALIFICATION" || lead.stage === "CONTACTED") {
-      await prisma.lead.update({
-        where: { id: lead.id },
-        data: { stage: "SITE_VISIT_SCHEDULED" },
-      });
-
-      await prisma.leadStageHistory.create({
-        data: {
-          leadId: lead.id,
-          fromStage: lead.stage,
-          toStage: "SITE_VISIT_SCHEDULED",
-          reason: `Site visit scheduled for ${property.name}`,
-          changedById: user.id,
-        },
-      });
-    }
-
-    // Record activity
-    await prisma.activity.create({
-      data: {
-        leadId: lead.id,
-        propertyId: property.id,
-        siteVisitId: siteVisit.id,
-        userId: user.id,
-        type: "SITE_VISIT_SCHEDULED",
-        description: `Scheduled site visit for ${property.name} on ${new Date(data.scheduledDate).toLocaleString()}`,
-      },
+    const siteVisit = await scheduleSiteVisit({
+      leadId: data.leadId,
+      propertyId: data.propertyId,
+      staffId: data.staffId || user.id,
+      createdById: user.id,
+      scheduledDate: data.scheduledDate,
+      meetingPoint: data.meetingPoint || null,
+      notes: data.notes || null,
+      nextAction: data.nextAction || null,
     });
 
     return NextResponse.json({ success: true, siteVisit });
   } catch (error: any) {
     console.error("Create site visit error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const isConflict = error.message && error.message.includes("DUPLICATE_VISIT");
+    return NextResponse.json(
+      { error: error.message || "Failed to schedule site visit." },
+      { status: isConflict ? 400 : 500 }
+    );
   }
 }

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import { getResourceScope, isAdministrativeRole } from "@/lib/permissions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -36,7 +37,12 @@ export default async function DealDetailPage({
 
   if (!deal) notFound();
 
-  const isOwner = user.role === "OWNER";
+  const scope = getResourceScope(user.role, "deals", "view");
+  if (scope === "ASSIGNED_ONLY" && deal.assignedToId !== user.id) {
+    notFound();
+  }
+
+  const isOwner = isAdministrativeRole(user.role);
 
   return (
     <div className="space-y-6">

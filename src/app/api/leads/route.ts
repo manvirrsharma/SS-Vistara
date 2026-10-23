@@ -1,25 +1,46 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { hasPermission, getResourceScope } from "@/lib/permissions";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
     const user = await requireAuth();
+
+    if (!hasPermission(user.role, "leads", "view")) {
+      return NextResponse.json(
+        { error: `FORBIDDEN: Role '${user.role}' lacks permission to view leads.` },
+        { status: 403 }
+      );
+    }
+
     const { searchParams } = new URL(req.url);
     const stage = searchParams.get("stage");
     const source = searchParams.get("source");
     const assignedToId = searchParams.get("assignedToId");
     const propertyId = searchParams.get("propertyId");
+    const projectId = searchParams.get("projectId");
     const query = searchParams.get("query");
+    const callbackDueOnly = searchParams.get("callbackDueOnly") === "true";
+    const excludeDnc = searchParams.get("excludeDnc") === "true";
 
+    const scope = getResourceScope(user.role, "leads", "view");
     const where: any = {};
 
-    if (user.role !== "OWNER") {
+    // 1. Enforce centralized scope rule
+    if (scope === "ASSIGNED_ONLY") {
       where.assignedToId = user.id;
-    } else if (assignedToId && assignedToId !== "ALL") {
-      where.assignedToId = assignedToId;
+    } else if (scope === "ALL") {
+      if (assignedToId && assignedToId !== "ALL") {
+        where.assignedToId = assignedToId;
+      }
+    } else {
+      return NextResponse.json({ error: "FORBIDDEN: Access denied." }, { status: 403 });
     }
 
+    // 2. Filters
     if (stage && stage !== "ALL") {
       where.stage = stage;
     }
@@ -34,11 +55,38 @@ export async function GET(req: NextRequest) {
       };
     }
 
+    if (projectId && projectId !== "ALL") {
+      where.projectInterests = {
+        some: { projectId },
+      };
+    }
+
+    // Exclude Do Not Call contacts from calling queue when requested
+    if (excludeDnc) {
+      where.contact = {
+        doNotCall: false,
+      };
+    }
+
+    // Filter for leads with pending callbacks due today or overdue
+    if (callbackDueOnly) {
+      where.followUps = {
+        some: {
+          status: "PENDING",
+          actionType: "CALL",
+          dueDate: {
+            lte: new Date(new Date().setHours(23, 59, 59, 999)),
+          },
+        },
+      };
+    }
+
     if (query) {
       where.OR = [
         { contact: { name: { contains: query, mode: "insensitive" } } },
         { contact: { phone: { contains: query, mode: "insensitive" } } },
         { propertyInterests: { some: { property: { name: { contains: query, mode: "insensitive" } } } } },
+        { projectInterests: { some: { project: { name: { contains: query, mode: "insensitive" } } } } },
       ];
     }
 
@@ -46,11 +94,27 @@ export async function GET(req: NextRequest) {
       where,
       orderBy: { updatedAt: "desc" },
       include: {
-        contact: { select: { id: true, name: true, phone: true, email: true } },
-        assignedTo: { select: { id: true, name: true } },
+        contact: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+            alternatePhone: true,
+            email: true,
+            doNotCall: true,
+            locality: true,
+            city: true,
+          },
+        },
+        assignedTo: { select: { id: true, name: true, role: true } },
         propertyInterests: {
           include: {
             property: { select: { id: true, name: true, askingPrice: true, type: true, status: true } },
+          },
+        },
+        projectInterests: {
+          include: {
+            project: { select: { id: true, name: true, code: true, locality: true, city: true } },
           },
         },
         siteVisits: {
@@ -60,7 +124,14 @@ export async function GET(req: NextRequest) {
         followUps: {
           where: { status: "PENDING" },
           orderBy: { dueDate: "asc" },
-          take: 1,
+          take: 5,
+        },
+        callLogs: {
+          orderBy: { callTime: "desc" },
+          take: 5,
+          include: {
+            staff: { select: { id: true, name: true } },
+          },
         },
         _count: {
           select: { siteVisits: true, callLogs: true, followUps: true, deals: true },
@@ -70,6 +141,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ leads });
   } catch (error: any) {
+    console.error("GET /api/leads error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
@@ -77,17 +149,22 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const user = await requireAuth();
-    const data = await req.json();
 
+    if (!hasPermission(user.role, "leads", "create")) {
+      return NextResponse.json(
+        { error: `FORBIDDEN: Role '${user.role}' lacks permission to create leads.` },
+        { status: 403 }
+      );
+    }
+
+    const data = await req.json();
     let contactId = data.contactId;
 
-    // If contactId is not provided, find or create Contact
     if (!contactId) {
       if (!data.name || !data.phone) {
         return NextResponse.json({ error: "Buyer name and phone are required." }, { status: 400 });
       }
 
-      // Check if contact already exists with this phone
       const cleanPhone = data.phone.trim();
       let contact = await prisma.contact.findFirst({
         where: { phone: cleanPhone },
@@ -123,6 +200,9 @@ export async function POST(req: NextRequest) {
         preferredConfig: data.preferredConfig || null,
         buyingTimeline: data.buyingTimeline || null,
         purposeOfPurchase: data.purposeOfPurchase || null,
+        paymentPreference: data.paymentPreference || null,
+        possessionPreference: data.possessionPreference || null,
+        customerRemarks: data.customerRemarks || null,
         lastContactDate: new Date(),
         nextAction: data.nextAction || null,
         assignedToId: data.assignedToId || user.id,
@@ -131,7 +211,6 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Link Property Interests if provided
     if (data.propertyIds && Array.isArray(data.propertyIds) && data.propertyIds.length > 0) {
       await prisma.leadPropertyInterest.createMany({
         data: data.propertyIds.map((pid: string) => ({
@@ -142,7 +221,16 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Record initial stage history
+    if (data.projectIds && Array.isArray(data.projectIds) && data.projectIds.length > 0) {
+      await prisma.leadProjectInterest.createMany({
+        data: data.projectIds.map((pid: string) => ({
+          leadId: lead.id,
+          projectId: pid,
+        })),
+        skipDuplicates: true,
+      });
+    }
+
     await prisma.leadStageHistory.create({
       data: {
         leadId: lead.id,
@@ -153,7 +241,6 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Record Activity
     await prisma.activity.create({
       data: {
         leadId: lead.id,
@@ -163,7 +250,6 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Optional initial follow-up creation
     if (data.initialFollowUpDate) {
       await prisma.followUp.create({
         data: {

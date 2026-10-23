@@ -1,13 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { hasPermission, getResourceScope } from "@/lib/permissions";
+import { updateDealStatusSafe } from "@/lib/funnel/dealService";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAuth();
+    const user = await requireAuth();
+
+    if (!hasPermission(user.role, "deals", "view")) {
+      return NextResponse.json(
+        { error: `FORBIDDEN: Role '${user.role}' lacks permission to view deals.` },
+        { status: 403 }
+      );
+    }
+
     const { id } = await params;
 
     const deal = await prisma.deal.findUnique({
@@ -29,6 +39,14 @@ export async function GET(
       return NextResponse.json({ error: "Deal not found" }, { status: 404 });
     }
 
+    const scope = getResourceScope(user.role, "deals", "view");
+    if (scope === "ASSIGNED_ONLY" && deal.assignedToId !== user.id) {
+      return NextResponse.json(
+        { error: "FORBIDDEN: You do not have access to view this deal." },
+        { status: 403 }
+      );
+    }
+
     return NextResponse.json(deal);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 401 });
@@ -41,6 +59,14 @@ export async function PUT(
 ) {
   try {
     const user = await requireAuth();
+
+    if (!hasPermission(user.role, "deals", "edit")) {
+      return NextResponse.json(
+        { error: `FORBIDDEN: Role '${user.role}' lacks permission to update deals.` },
+        { status: 403 }
+      );
+    }
+
     const { id } = await params;
     const data = await req.json();
 
@@ -53,123 +79,33 @@ export async function PUT(
       return NextResponse.json({ error: "Deal not found" }, { status: 404 });
     }
 
-    // Role check
-    if (user.role !== "OWNER" && existingDeal.assignedToId !== user.id) {
-      return NextResponse.json({ error: "Not authorized to update this deal" }, { status: 403 });
+    // Role check and scoping
+    const scope = getResourceScope(user.role, "deals", "edit");
+    if (scope === "ASSIGNED_ONLY" && existingDeal.assignedToId !== user.id) {
+      return NextResponse.json({ error: "FORBIDDEN: You cannot modify deals assigned to another staff member." }, { status: 403 });
     }
 
-    // Booking conflict check if status is changing to BOOKED or CLOSED
-    if (
-      (data.status === "BOOKED" || data.status === "CLOSED") &&
-      existingDeal.status !== "BOOKED" &&
-      existingDeal.status !== "CLOSED"
-    ) {
-      const conflictingBooking = await prisma.deal.findFirst({
-        where: {
-          propertyId: existingDeal.propertyId,
-          id: { not: id },
-          status: { in: ["BOOKED", "CLOSED"] },
-        },
-      });
-
-      if (conflictingBooking) {
-        return NextResponse.json(
-          { error: "Another active booking already exists on this property." },
-          { status: 400 }
-        );
-      }
-    }
-
-    const updated = await prisma.$transaction(async (tx) => {
-      const deal = await tx.deal.update({
-        where: { id },
-        data: {
-          status: data.status,
-          agreedPrice: data.agreedPrice !== undefined ? data.agreedPrice : undefined,
-          tokenAmount: data.tokenAmount !== undefined ? data.tokenAmount : undefined,
-          expectedCommission: data.expectedCommission !== undefined ? data.expectedCommission : undefined,
-          commissionReceived: data.commissionReceived !== undefined ? data.commissionReceived : undefined,
-          expectedClosingDate: data.expectedClosingDate ? new Date(data.expectedClosingDate) : undefined,
-          actualClosingDate: data.status === "CLOSED" ? new Date() : undefined,
-          notes: data.notes !== undefined ? data.notes : undefined,
-        },
-      });
-
-      // Update Property Availability State accordingly:
-      if (data.status === "CANCELLED") {
-        await tx.property.update({
-          where: { id: existingDeal.propertyId },
-          data: { status: "AVAILABLE" },
-        });
-
-        if (existingDeal.leadId) {
-          await tx.lead.update({
-            where: { id: existingDeal.leadId },
-            data: { stage: "FOLLOW_UP_NEGOTIATION" },
-          });
-
-          await tx.leadStageHistory.create({
-            data: {
-              leadId: existingDeal.leadId,
-              fromStage: "BOOKED",
-              toStage: "FOLLOW_UP_NEGOTIATION",
-              reason: "Booking cancelled, deal released",
-              changedById: user.id,
-            },
-          });
-        }
-      } else if (data.status === "BOOKED") {
-        await tx.property.update({
-          where: { id: existingDeal.propertyId },
-          data: { status: "BOOKED" },
-        });
-
-        if (existingDeal.leadId) {
-          await tx.lead.update({
-            where: { id: existingDeal.leadId },
-            data: { stage: "BOOKED" },
-          });
-        }
-      } else if (data.status === "CLOSED") {
-        await tx.property.update({
-          where: { id: existingDeal.propertyId },
-          data: { status: "SOLD" },
-        });
-
-        if (existingDeal.leadId) {
-          await tx.lead.update({
-            where: { id: existingDeal.leadId },
-            data: { stage: "CLOSED_WON" },
-          });
-
-          await tx.leadStageHistory.create({
-            data: {
-              leadId: existingDeal.leadId,
-              fromStage: "BOOKED",
-              toStage: "CLOSED_WON",
-              reason: `Final settlement completed at agreed price Rs ${data.agreedPrice || existingDeal.agreedPrice}`,
-              changedById: user.id,
-            },
-          });
-        }
-      }
-
-      await tx.activity.create({
-        data: {
-          leadId: existingDeal.leadId,
-          propertyId: existingDeal.propertyId,
-          dealId: id,
-          userId: user.id,
-          type: data.status === "CLOSED" ? "DEAL_CLOSED" : data.status === "BOOKED" ? "BOOKING_UPDATED" : "OTHER",
-          description: `Deal status updated to ${data.status} for ${existingDeal.property.name}`,
-        },
-      });
-
-      return deal;
+    const updated = await updateDealStatusSafe({
+      dealId: id,
+      targetStatus: data.status || existingDeal.status,
+      actorId: user.id,
+      agreedPrice: data.agreedPrice !== undefined ? data.agreedPrice : undefined,
+      tokenAmount: data.tokenAmount !== undefined ? data.tokenAmount : undefined,
+      expectedCommission: data.expectedCommission !== undefined ? data.expectedCommission : undefined,
+      commissionReceived: data.commissionReceived !== undefined ? data.commissionReceived : undefined,
+      expectedClosingDate: data.expectedClosingDate ? new Date(data.expectedClosingDate) : undefined,
+      actualClosingDate: data.actualClosingDate ? new Date(data.actualClosingDate) : undefined,
+      cancellationReason: data.cancellationReason || data.notes || undefined,
+      notes: data.notes !== undefined ? data.notes : undefined,
     });
 
     return NextResponse.json({ success: true, deal: updated });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error("PUT /api/deals/[id] error:", error);
+    const isConflict = error.message && error.message.includes("INVENTORY_CONFLICT");
+    return NextResponse.json(
+      { error: error.message || "Failed to update deal" },
+      { status: isConflict ? 400 : 500 }
+    );
   }
 }

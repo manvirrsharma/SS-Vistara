@@ -8,6 +8,14 @@ generator client {
 }
 
 enum Role {
+  // Master CRM 6 Roles
+  SUPER_ADMIN
+  ADMIN
+  SALES_MANAGER
+  CALLING_EXECUTIVE
+  SALES_PERSON
+  ACCOUNTS_REPORTING
+  // Backward compatibility preservation during migration
   OWNER
   STAFF
 }
@@ -32,6 +40,12 @@ enum PropertyType {
   RENTAL_PROPERTY
 }
 
+enum ProjectStatus {
+  ACTIVE
+  ON_HOLD
+  CLOSED
+}
+
 enum PropertyStatus {
   AVAILABLE
   ON_HOLD
@@ -48,13 +62,26 @@ enum LeadSource {
   REFERRAL
   PROPERTY_PORTAL
   SOCIAL_MEDIA
+  CALLING
   OTHER
 }
 
 enum FunnelStage {
+  // Master CRM 12 Funnel Stages
   NEW_LEAD
-  QUALIFICATION
+  CALLING_PENDING
   CONTACTED
+  QUALIFIED_LEAD
+  HOT_LEAD
+  PROJECT_DETAILS_SENT
+  FOLLOW_UP_DUE
+  VISIT_PLANNED
+  VISITED
+  NEGOTIATION
+  BOOKING_WON
+  LOST_CLOSED
+  // Backward compatibility preservation
+  QUALIFICATION
   SITE_VISIT_SCHEDULED
   SITE_VISIT_COMPLETED
   FOLLOW_UP_NEGOTIATION
@@ -64,16 +91,27 @@ enum FunnelStage {
 }
 
 enum CallOutcome {
-  ANSWERED
-  NO_ANSWER
+  // Master CRM 10 Call Outcomes
+  POSITIVE_INTERESTED
+  NOT_INTERESTED
+  NOT_REACHABLE
+  SWITCH_OFF
   BUSY
+  OUT_OF_COVERAGE
   CALLBACK_REQUESTED
   WRONG_NUMBER
+  REQUIREMENT_CLOSED
+  DO_NOT_CALL
+  // Backward compatibility preservation
+  ANSWERED
+  NO_ANSWER
   OTHER
 }
 
 enum SiteVisitStatus {
+  PLANNED
   SCHEDULED
+  CONFIRMED
   COMPLETED
   NO_SHOW
   CANCELLED
@@ -82,14 +120,19 @@ enum SiteVisitStatus {
 enum FollowUpActionType {
   CALL
   SITE_VISIT
+  WHATSAPP
   WHATSAPP_MANUAL
+  EMAIL
   MEETING
+  DOCUMENT
   DOCUMENT_COLLECTION
+  PAYMENT_FOLLOW_UP
   OTHER
 }
 
 enum FollowUpStatus {
   PENDING
+  IN_PROGRESS
   COMPLETED
   CANCELLED
 }
@@ -100,6 +143,7 @@ enum ActivityType {
   NOTE_ADDED
   STAGE_CHANGED
   PROPERTY_LINKED
+  PROJECT_LINKED
   SITE_VISIT_SCHEDULED
   SITE_VISIT_COMPLETED
   FOLLOW_UP_CREATED
@@ -110,8 +154,10 @@ enum ActivityType {
   LEAD_LOST
   LEAD_REASSIGNED
   PROPERTY_CREATED
+  PROJECT_CREATED
   DEAL_UPDATED
   RENT_COLLECTED
+  DETAILS_SENT
   OTHER
 }
 
@@ -154,6 +200,34 @@ enum PaymentMethod {
   OTHER
 }
 
+enum IntegrationProvider {
+  META_LEAD_ADS
+  WEBSITE_FORM
+  EMAIL_SMTP
+  WHATSAPP_CLOUD
+}
+
+enum IntegrationEventStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum DeliveryChannel {
+  EMAIL
+  WHATSAPP
+  MANUAL
+  NOT_SENT
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  DELIVERED
+  FAILED
+  MANUAL_FALLBACK
+}
+
 model User {
   id           String        @id @default(uuid())
   email        String        @unique
@@ -167,38 +241,91 @@ model User {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
-  assignedProperties Property[]         @relation("PropertyAssignedStaff")
-  assignedContacts   Contact[]          @relation("ContactAssignedStaff")
-  createdContacts    Contact[]          @relation("ContactCreatedBy")
-  assignedLeads      Lead[]             @relation("LeadAssignedStaff")
-  createdLeads       Lead[]             @relation("LeadCreatedBy")
-  assignedDeals      Deal[]             @relation("DealAssignedStaff")
-  assignedTasks      Task[]             @relation("TaskAssignedStaff")
-  createdTasks       Task[]             @relation("TaskCreatedBy")
-  assignedFollowUps  FollowUp[]         @relation("FollowUpAssignedStaff")
-  createdFollowUps   FollowUp[]         @relation("FollowUpCreatedBy")
-  assignedSiteVisits SiteVisit[]        @relation("SiteVisitAssignedStaff")
-  assignedRentals    RentalAgreement[]  @relation("RentalAssignedStaff")
-  expenses           Expense[]
-  activityLogs       ActivityLog[]
-  activities         Activity[]         @relation("UserActivities")
-  createdCollections RentCollection[]   @relation("CollectionCreatedBy")
-  documents          Document[]
-  callLogs           CallLog[]          @relation("StaffCallLogs")
+  assignedProperties       Property[]              @relation("PropertyAssignedStaff")
+  assignedContacts         Contact[]               @relation("ContactAssignedStaff")
+  createdContacts          Contact[]               @relation("ContactCreatedBy")
+  assignedLeads            Lead[]                  @relation("LeadAssignedStaff")
+  createdLeads             Lead[]                  @relation("LeadCreatedBy")
+  assignedDeals            Deal[]                  @relation("DealAssignedStaff")
+  assignedTasks            Task[]                  @relation("TaskAssignedStaff")
+  createdTasks             Task[]                  @relation("TaskCreatedBy")
+  assignedFollowUps        FollowUp[]              @relation("FollowUpAssignedStaff")
+  createdFollowUps         FollowUp[]              @relation("FollowUpCreatedBy")
+  assignedSiteVisits       SiteVisit[]             @relation("SiteVisitAssignedStaff")
+  assignedRentals          RentalAgreement[]       @relation("RentalAssignedStaff")
+  expenses                 Expense[]
+  activityLogs             ActivityLog[]
+  activities               Activity[]              @relation("UserActivities")
+  createdCollections       RentCollection[]        @relation("CollectionCreatedBy")
+  documents                Document[]
+  callLogs                 CallLog[]               @relation("StaffCallLogs")
+  managedProjects          Project[]               @relation("ProjectAssignedStaff")
+  importBatches            ImportBatch[]           @relation("UserImportBatches")
+  assignedLeadsHistory     LeadAssignmentHistory[] @relation("AssignedToHistory")
+  reassignedFromHistory    LeadAssignmentHistory[] @relation("AssignedFromHistory")
+  performedAssignments     LeadAssignmentHistory[] @relation("AssignedByHistory")
+  deliveredProjectDetails  ProjectDeliveryLog[]    @relation("UserDeliveryLogs")
+  integrationAuditEvents   IntegrationEvent[]      @relation("UserIntegrationAudit")
+}
+
+model Project {
+  id               String        @id @default(uuid())
+  name             String
+  code             String        @unique
+  builderName      String?
+  builderPhone     String?
+  builderEmail     String?
+  address          String
+  locality         String
+  city             String
+  state            String
+  pincode          String?
+  mapLocation      String?
+  propertyType     PropertyType  @default(BUILDING)
+  configurations   String[]      @default([])
+  priceMin         Decimal?      @db.Decimal(15, 2)
+  priceMax         Decimal?      @db.Decimal(15, 2)
+  possessionStatus String?
+  reraNumber       String?
+  amenities        String[]      @default([])
+  brochureUrl      String?
+  images           String[]      @default([])
+  projectContact   String?
+  contactPhone     String?
+  status           ProjectStatus @default(ACTIVE)
+  notes            String?
+  assignedToId     String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  assignedTo          User?                @relation("ProjectAssignedStaff", fields: [assignedToId], references: [id], onDelete: SetNull)
+  units               Property[]           @relation("ProjectUnits")
+  leadInterests       LeadProjectInterest[]
+  deliveryLogs        ProjectDeliveryLog[]
+
+  @@index([status])
+  @@index([locality, city])
+  @@index([code])
 }
 
 model Contact {
-  id           String      @id @default(uuid())
-  name         String
-  phone        String
-  email        String?
-  type         ContactType
-  address      String?
-  notes        String?
-  assignedToId String?
-  createdById  String?
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  id             String      @id @default(uuid())
+  name           String
+  phone          String
+  alternatePhone String?
+  email          String?
+  type           ContactType
+  address        String?
+  locality       String?
+  city           String?
+  postalCode     String?
+  profession     String?
+  doNotCall      Boolean     @default(false)
+  notes          String?
+  assignedToId   String?
+  createdById    String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 
   assignedTo User? @relation("ContactAssignedStaff", fields: [assignedToId], references: [id], onDelete: SetNull)
   createdBy  User? @relation("ContactCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
@@ -211,35 +338,41 @@ model Contact {
   documents        Document[]
 
   @@index([phone])
+  @@index([alternatePhone])
   @@index([type])
+  @@index([doNotCall])
 }
 
 model Property {
-  id           String         @id @default(uuid())
-  name         String
-  type         PropertyType
+  id               String         @id @default(uuid())
+  projectId        String?
+  name             String
+  unitNumber       String?
+  floorNumber      Int?
+  type             PropertyType
   parentBuildingId String?
-  address      String
-  locality     String
-  city         String
-  state        String
-  area         Decimal?       @db.Decimal(12, 2)
-  areaUnit     String?        @default("sq ft")
-  askingPrice  Decimal?       @db.Decimal(15, 2)
-  monthlyRent  Decimal?       @db.Decimal(12, 2)
-  ownerId      String?
-  status       PropertyStatus @default(AVAILABLE)
-  description  String?
-  notes        String?
-  assignedToId String?
+  address          String
+  locality         String
+  city             String
+  state            String
+  area             Decimal?       @db.Decimal(12, 2)
+  areaUnit         String?        @default("sq ft")
+  askingPrice      Decimal?       @db.Decimal(15, 2)
+  monthlyRent      Decimal?       @db.Decimal(12, 2)
+  ownerId          String?
+  status           PropertyStatus @default(AVAILABLE)
+  description      String?
+  notes            String?
+  assignedToId     String?
 
-  exclusiveSellingActive   Boolean   @default(false)
-  exclusiveAgreementStart  DateTime?
-  exclusiveAgreementEnd    DateTime?
+  exclusiveSellingActive  Boolean   @default(false)
+  exclusiveAgreementStart DateTime?
+  exclusiveAgreementEnd   DateTime?
 
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
+  project          Project?          @relation("ProjectUnits", fields: [projectId], references: [id], onDelete: SetNull)
   parentBuilding   Property?         @relation("BuildingFlats", fields: [parentBuildingId], references: [id], onDelete: Restrict)
   flats            Property[]        @relation("BuildingFlats")
   owner            Contact?          @relation("PropertyOwnerContact", fields: [ownerId], references: [id], onDelete: SetNull)
@@ -253,51 +386,84 @@ model Property {
   siteVisits       SiteVisit[]
   activities       Activity[]
 
+  @@index([projectId])
   @@index([type])
   @@index([status])
   @@index([parentBuildingId])
   @@index([locality, city])
+  @@index([unitNumber])
 }
 
 model Lead {
-  id              String        @id @default(uuid())
-  contactId       String
-  source          LeadSource    @default(PHONE_CALL)
-  sourceDetail    String?
-  interestedType  PropertyType?
-  stage           FunnelStage   @default(NEW_LEAD)
-  qualificationStatus String?   @default("UNQUALIFIED")
-  budgetMin       Decimal?      @db.Decimal(15, 2)
-  budgetMax       Decimal?      @db.Decimal(15, 2)
-  preferredLocation String?
-  preferredConfig String?
-  buyingTimeline  String?
-  purposeOfPurchase String?
-  lastContactDate DateTime?
-  nextAction      String?
-  lostReason      String?
-  reopenedReason  String?
-  assignedToId    String?
-  createdById     String?
-  notes           String?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id                    String        @id @default(uuid())
+  contactId             String
+  source                LeadSource    @default(PHONE_CALL)
+  sourceDetail          String?
+  campaignName          String?
+  formName              String?
+  externalLeadId        String?
+  importBatchId         String?
+  requirement           String?       @default("Buy") // Buy, Sell, Rent, Investment, Other
+  interestedType        PropertyType?
+  stage                 FunnelStage   @default(NEW_LEAD)
+  qualificationStatus   String?       @default("UNQUALIFIED")
+  budgetMin             Decimal?      @db.Decimal(15, 2)
+  budgetMax             Decimal?      @db.Decimal(15, 2)
+  preferredLocation     String?
+  preferredConfig       String?
+  paymentPreference     String?
+  possessionPreference  String?
+  buyingTimeline        String?
+  purposeOfPurchase     String?
+  customerRemarks       String?
+  lastContactDate       DateTime?
+  nextAction            String?
+  nextFollowUpDate      DateTime?
+  lostReason            String?
+  reopenedReason        String?
+  assignedToId          String?
+  createdById           String?
+  notes                 String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
 
-  contact          Contact               @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  assignedTo       User?                 @relation("LeadAssignedStaff", fields: [assignedToId], references: [id], onDelete: SetNull)
-  createdBy        User?                 @relation("LeadCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  deals            Deal[]
-  propertyInterests LeadPropertyInterest[]
-  stageHistory     LeadStageHistory[]
-  activities       Activity[]
-  followUps        FollowUp[]
-  siteVisits       SiteVisit[]
-  callLogs         CallLog[]
+  contact             Contact                 @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  assignedTo          User?                   @relation("LeadAssignedStaff", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdBy           User?                   @relation("LeadCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  importBatch         ImportBatch?            @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  deals               Deal[]
+  propertyInterests   LeadPropertyInterest[]
+  projectInterests    LeadProjectInterest[]
+  stageHistory        LeadStageHistory[]
+  activities          Activity[]
+  followUps           FollowUp[]
+  siteVisits          SiteVisit[]
+  callLogs            CallLog[]
+  assignmentHistory   LeadAssignmentHistory[]
+  deliveryLogs        ProjectDeliveryLog[]
 
   @@index([stage])
   @@index([assignedToId])
   @@index([contactId])
   @@index([source])
+  @@index([importBatchId])
+  @@index([externalLeadId])
+  @@index([nextFollowUpDate])
+}
+
+model LeadProjectInterest {
+  id        String   @id @default(uuid())
+  leadId    String
+  projectId String
+  notes     String?
+  createdAt DateTime @default(now())
+
+  lead    Lead    @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([leadId, projectId])
+  @@index([leadId])
+  @@index([projectId])
 }
 
 model LeadPropertyInterest {
@@ -316,18 +482,72 @@ model LeadPropertyInterest {
 }
 
 model LeadStageHistory {
-  id         String      @id @default(uuid())
-  leadId     String
-  fromStage  FunnelStage?
-  toStage    FunnelStage
-  reason     String?
+  id          String       @id @default(uuid())
+  leadId      String
+  fromStage   FunnelStage?
+  toStage     FunnelStage
+  reason      String?
   changedById String?
-  createdAt  DateTime    @default(now())
+  createdAt   DateTime     @default(now())
 
   lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
 
   @@index([leadId])
   @@index([createdAt])
+}
+
+model LeadAssignmentHistory {
+  id             String   @id @default(uuid())
+  leadId         String
+  assignedFromId String?
+  assignedToId   String
+  assignedById   String?
+  reason         String?
+  createdAt      DateTime @default(now())
+
+  lead         Lead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  assignedFrom User? @relation("AssignedFromHistory", fields: [assignedFromId], references: [id], onDelete: SetNull)
+  assignedTo   User  @relation("AssignedToHistory", fields: [assignedToId], references: [id], onDelete: Cascade)
+  assignedBy   User? @relation("AssignedByHistory", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@index([leadId])
+  @@index([assignedToId])
+  @@index([createdAt])
+}
+
+model ImportBatch {
+  id             String            @id @default(uuid())
+  fileName       String
+  fileSize       Int
+  totalRows      Int
+  successCount   Int               @default(0)
+  duplicateCount Int               @default(0)
+  errorCount     Int               @default(0)
+  importedById   String?
+  assignmentRule String?           // 'MANUAL', 'EVEN_DISTRIBUTION', 'SINGLE_USER'
+  status         String            @default("COMPLETED")
+  createdAt      DateTime          @default(now())
+
+  importedBy User?             @relation("UserImportBatches", fields: [importedById], references: [id], onDelete: SetNull)
+  leads      Lead[]
+  errors     ImportRowError[]
+
+  @@index([importedById])
+  @@index([createdAt])
+}
+
+model ImportRowError {
+  id           String      @id @default(uuid())
+  batchId      String
+  rowNumber    Int
+  rawRowData   Json?
+  errorMessage String
+  field        String?
+  createdAt    DateTime    @default(now())
+
+  batch ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([batchId])
 }
 
 model Activity {
@@ -354,16 +574,16 @@ model Activity {
 }
 
 model CallLog {
-  id           String      @id @default(uuid())
-  leadId       String
-  staffId      String
-  callTime     DateTime    @default(now())
-  outcome      CallOutcome @default(ANSWERED)
-  notes        String?
+  id            String      @id @default(uuid())
+  leadId        String
+  staffId       String
+  callTime      DateTime    @default(now())
+  outcome       CallOutcome @default(ANSWERED)
+  notes         String?
   interestLevel String?
-  nextAction   String?
-  nextFollowUp DateTime?
-  createdAt    DateTime    @default(now())
+  nextAction    String?
+  nextFollowUp  DateTime?
+  createdAt     DateTime    @default(now())
 
   lead  Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
   staff User @relation("StaffCallLogs", fields: [staffId], references: [id], onDelete: Cascade)
@@ -371,6 +591,7 @@ model CallLog {
   @@index([leadId])
   @@index([staffId])
   @@index([callTime])
+  @@index([outcome])
 }
 
 model SiteVisit {
@@ -380,7 +601,10 @@ model SiteVisit {
   staffId       String
   scheduledDate DateTime
   status        SiteVisitStatus @default(SCHEDULED)
+  meetingPoint  String?
   buyerFeedback String?
+  likesDislikes String?
+  budgetMatch   String?
   objections    String?
   nextAction    String?
   notes         String?
@@ -424,23 +648,24 @@ model FollowUp {
 }
 
 model Deal {
-  id                 String     @id @default(uuid())
-  propertyId         String
-  buyerId            String
-  leadId             String?
-  assignedToId       String?
-  dealType           DealType
-  status             DealStatus @default(NEGOTIATION)
-  askingPrice        Decimal    @db.Decimal(15, 2)
-  agreedPrice        Decimal?   @db.Decimal(15, 2)
-  tokenAmount        Decimal?   @db.Decimal(15, 2)
-  expectedCommission Decimal?   @db.Decimal(15, 2)
-  commissionReceived Decimal?   @db.Decimal(15, 2)
+  id                  String     @id @default(uuid())
+  propertyId          String
+  buyerId             String
+  leadId              String?
+  assignedToId        String?
+  dealType            DealType
+  status              DealStatus @default(NEGOTIATION)
+  askingPrice         Decimal    @db.Decimal(15, 2)
+  agreedPrice         Decimal?   @db.Decimal(15, 2)
+  tokenAmount         Decimal?   @db.Decimal(15, 2)
+  expectedCommission  Decimal?   @db.Decimal(15, 2)
+  commissionReceived  Decimal?   @db.Decimal(15, 2)
   expectedClosingDate DateTime?
-  actualClosingDate  DateTime?
-  notes              String?
-  createdAt          DateTime   @default(now())
-  updatedAt          DateTime   @updatedAt
+  actualClosingDate   DateTime?
+  cancellationReason  String?
+  notes               String?
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
 
   property   Property   @relation(fields: [propertyId], references: [id], onDelete: Restrict)
   buyer      Contact    @relation("DealBuyerContact", fields: [buyerId], references: [id], onDelete: Restrict)
@@ -454,6 +679,7 @@ model Deal {
   @@index([status])
   @@index([dealType])
   @@index([assignedToId])
+  @@index([propertyId])
 }
 
 model Task {
@@ -548,35 +774,53 @@ model RentCollection {
   @@index([paymentDate])
 }
 
+model ExpenseCategory {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  expenses    Expense[]
+
+  @@index([name])
+}
+
 model Expense {
   id          String   @id @default(uuid())
   date        DateTime
   category    String
+  categoryId  String?
   amount      Decimal  @db.Decimal(12, 2)
   description String
+  paidBy      String?
   propertyId  String?
   dealId      String?
   createdById String?
+  status      String   @default("APPROVED") // PENDING, APPROVED, REJECTED
+  approvedBy  String?
+  approvalNote String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  property  Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
-  deal      Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
-  createdBy User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  property         Property?        @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  deal             Deal?            @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  createdBy        User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  expenseCategory  ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@index([category])
+  @@index([categoryId])
   @@index([date])
 }
 
 model Document {
-  id          String   @id @default(uuid())
-  title       String
-  fileName    String
-  fileSize    Int
-  mimeType    String
-  storageKey  String
+  id           String   @id @default(uuid())
+  title        String
+  fileName     String
+  fileSize     Int
+  mimeType     String
+  storageKey   String
   uploadedById String?
-  createdAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
 
   propertyId        String?
   contactId         String?
@@ -595,6 +839,75 @@ model Document {
   @@index([contactId])
   @@index([dealId])
   @@index([rentalAgreementId])
+}
+
+model ProjectDeliveryLog {
+  id                String          @id @default(uuid())
+  leadId            String
+  projectId         String
+  channel           DeliveryChannel @default(MANUAL)
+  sentById          String?
+  recipient         String
+  templateReference String?
+  providerMessageId String?
+  status            DeliveryStatus  @default(PENDING)
+  errorDetails      String?
+  attemptCount      Int             @default(1)
+  lastAttemptAt     DateTime        @default(now())
+  createdAt         DateTime        @default(now())
+
+  lead    Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sentBy  User?    @relation("UserDeliveryLogs", fields: [sentById], references: [id], onDelete: SetNull)
+
+  @@index([leadId])
+  @@index([projectId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model IntegrationAccount {
+  id              String              @id @default(uuid())
+  provider        IntegrationProvider
+  name            String
+  isEnabled       Boolean             @default(false)
+  nonSensitiveConfig Json?            // Public IDs, form IDs, sender emails - NO plain secrets
+  secretKeyRef    String?             // Environment variable key reference (e.g. "META_WEBHOOK_SECRET")
+  lastSyncAt      DateTime?
+  lastStatus      String?             @default("NOT_CONFIGURED")
+  lastError       String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  events          IntegrationEvent[]
+
+  @@unique([provider, name])
+  @@index([provider])
+  @@index([isEnabled])
+}
+
+model IntegrationEvent {
+  id                   String                 @id @default(uuid())
+  integrationAccountId String?
+  eventType            String
+  externalEventId      String?
+  sanitizedPayload     Json?                  // Scrubbed non-sensitive payload snapshot
+  status               IntegrationEventStatus @default(PENDING)
+  errorMessage         String?
+  attemptCount         Int                    @default(0)
+  processedAt          DateTime?
+  retentionExpiresAt   DateTime?              // Pruning TTL for bounded storage
+  userId               String?
+  createdAt            DateTime               @default(now())
+
+  integrationAccount   IntegrationAccount?    @relation(fields: [integrationAccountId], references: [id], onDelete: SetNull)
+  user                 User?                  @relation("UserIntegrationAudit", fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([integrationAccountId])
+  @@index([status])
+  @@index([externalEventId])
+  @@index([createdAt])
+  @@index([retentionExpiresAt])
 }
 
 model ActivityLog {

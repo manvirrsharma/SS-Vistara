@@ -16,6 +16,7 @@ import {
   Building,
   ArrowRight,
   Filter,
+  FileSpreadsheet,
 } from "lucide-react";
 
 interface Lead {
@@ -53,15 +54,18 @@ interface LeadsClientProps {
 }
 
 const STAGES = [
-  { id: "NEW_LEAD", label: "New Leads" },
-  { id: "QUALIFICATION", label: "Qualification" },
+  { id: "NEW_LEAD", label: "New Lead" },
+  { id: "CALLING_PENDING", label: "Calling Pending" },
   { id: "CONTACTED", label: "Contacted" },
-  { id: "SITE_VISIT_SCHEDULED", label: "Site Visit Scheduled" },
-  { id: "SITE_VISIT_COMPLETED", label: "Site Visit Completed" },
-  { id: "FOLLOW_UP_NEGOTIATION", label: "Follow-up & Negotiation" },
-  { id: "BOOKED", label: "Booked" },
-  { id: "CLOSED_WON", label: "Closed Won" },
-  { id: "CLOSED_LOST", label: "Closed Lost" },
+  { id: "QUALIFIED_LEAD", label: "Qualified Lead" },
+  { id: "HOT_LEAD", label: "Hot Lead" },
+  { id: "PROJECT_DETAILS_SENT", label: "Details Sent" },
+  { id: "FOLLOW_UP_DUE", label: "Follow-up Due" },
+  { id: "VISIT_PLANNED", label: "Visit Planned" },
+  { id: "VISITED", label: "Visited" },
+  { id: "NEGOTIATION", label: "Negotiation" },
+  { id: "BOOKING_WON", label: "Booking Won" },
+  { id: "LOST_CLOSED", label: "Lost / Closed" },
 ];
 
 export function LeadsClient({
@@ -78,6 +82,39 @@ export function LeadsClient({
   const [sourceFilter, setSourceFilter] = useState(initialFilters.source || "ALL");
   const [assignedFilter, setAssignedFilter] = useState(initialFilters.assignedToId || "ALL");
   const [propertyFilter, setPropertyFilter] = useState(initialFilters.propertyId || "ALL");
+  const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([]);
+  const [bulkAssignStaffId, setBulkAssignStaffId] = useState<string>("");
+  const [bulkAssignLoading, setBulkAssignLoading] = useState(false);
+
+  const handleBulkAssign = async () => {
+    if (selectedLeadIds.length === 0 || !bulkAssignStaffId) return;
+    setBulkAssignLoading(true);
+    try {
+      const mode = bulkAssignStaffId === "ROUND_ROBIN" ? "EVEN_DISTRIBUTION" : "SINGLE_USER";
+      const res = await fetch("/api/leads/assign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          leadIds: selectedLeadIds,
+          mode,
+          targetStaffId: mode === "SINGLE_USER" ? bulkAssignStaffId : undefined,
+          reason: "Bulk assignment via leads table",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Failed to assign leads");
+        return;
+      }
+      setSelectedLeadIds([]);
+      setBulkAssignStaffId("");
+      window.location.reload();
+    } catch (err: any) {
+      alert(err.message || "Network error");
+    } finally {
+      setBulkAssignLoading(false);
+    }
+  };
 
   // Filter leads locally for responsive instant feedback
   const filteredLeads = leads.filter((lead) => {
@@ -138,6 +175,22 @@ export function LeadsClient({
             </div>
 
             <Link
+              href="/calling"
+              className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-[#2C4233] bg-[#EDF2EC] hover:bg-[#E2EAE0] border border-[#D6E0D4] rounded transition"
+            >
+              <Phone className="w-3.5 h-3.5 mr-1.5 text-[#405B48]" />
+              Calling Workspace
+            </Link>
+
+            <Link
+              href="/leads/import"
+              className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-[#4B4D46] hover:text-[#111210] border border-[#E7E5DE] rounded bg-white hover:bg-[#FAF9F5] transition"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-[#405B48]" />
+              Import Spreadsheet
+            </Link>
+
+            <Link
               href="/leads/new"
               className="inline-flex items-center px-3.5 py-1.5 text-xs font-medium text-white bg-[#405B48] hover:bg-[#344A3A] rounded transition-colors shadow-none"
             >
@@ -147,6 +200,38 @@ export function LeadsClient({
           </div>
         }
       />
+
+      {/* Operational Funnel Summary Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="bg-white border border-[#E7E5DE] rounded p-3">
+          <span className="text-[11px] text-[#63655D] block">Total Active Leads</span>
+          <span className="text-base font-semibold text-[#111210]">
+            {leads.filter((l) => !["BOOKING_WON", "LOST_CLOSED", "CLOSED_WON", "CLOSED_LOST"].includes(l.stage)).length}
+          </span>
+        </div>
+        <div className="bg-white border border-[#E7E5DE] rounded p-3">
+          <span className="text-[11px] text-[#2C4233] block">Qualified & Hot Leads</span>
+          <span className="text-base font-semibold text-[#2C4233]">
+            {leads.filter((l) => l.stage === "QUALIFIED_LEAD" || l.stage === "HOT_LEAD").length}
+          </span>
+        </div>
+        <div className="bg-white border border-[#E7E5DE] rounded p-3">
+          <span className="text-[11px] text-[#986C2D] block">Follow-up Due</span>
+          <span className="text-base font-semibold text-[#986C2D]">
+            {leads.filter((l) => l.followUps && l.followUps.length > 0).length}
+          </span>
+        </div>
+        <div className="bg-white border border-[#E7E5DE] rounded p-3">
+          <span className="text-[11px] text-[#B91C1C] block">Overdue Action</span>
+          <span className="text-base font-semibold text-[#B91C1C]">
+            {leads.filter((l) => {
+              if (!l.followUps || l.followUps.length === 0) return false;
+              const due = new Date(l.followUps[0].dueDate);
+              return due < new Date();
+            }).length}
+          </span>
+        </div>
+      </div>
 
       {/* Filter Bar */}
       <div className="bg-white border border-[#E7E5DE] rounded p-3 flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between">
@@ -325,10 +410,71 @@ export function LeadsClient({
       ) : (
         /* Operational Data Table View */
         <div className="bg-white border border-[#E7E5DE] rounded overflow-hidden">
+          {/* Bulk Selection Bar */}
+          {selectedLeadIds.length > 0 && (
+            <div className="bg-[#EDF2EC] px-4 py-2 border-b border-[#D6E0D4] flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-[#2C4233]">
+                  {selectedLeadIds.length} lead{selectedLeadIds.length > 1 ? "s" : ""} selected
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedLeadIds([])}
+                  className="text-[#63655D] hover:underline text-[11px]"
+                >
+                  Deselect all
+                </button>
+              </div>
+
+              {isOwner && (
+                <div className="flex items-center gap-2">
+                  <span className="text-[#4B4D46] text-[11px]">Assign To:</span>
+                  <select
+                    value={bulkAssignStaffId}
+                    onChange={(e) => setBulkAssignStaffId(e.target.value)}
+                    className="bg-white border border-[#D6E0D4] rounded px-2 py-1 text-xs text-[#111210]"
+                  >
+                    <option value="">-- Select Staff --</option>
+                    <option value="ROUND_ROBIN">Even Round-Robin Distribution</option>
+                    {staff.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={bulkAssignLoading || !bulkAssignStaffId}
+                    onClick={handleBulkAssign}
+                    className="px-3 py-1 bg-[#405B48] hover:bg-[#344A3A] text-white rounded text-xs font-medium transition disabled:opacity-50"
+                  >
+                    {bulkAssignLoading ? "Assigning..." : "Apply Assignment"}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-[#FAF9F5] text-[#4B4D46] font-medium border-b border-[#E7E5DE]">
                 <tr>
+                  <th className="py-2.5 px-3 w-8">
+                    <input
+                      type="checkbox"
+                      checked={
+                        filteredLeads.length > 0 &&
+                        selectedLeadIds.length === filteredLeads.length
+                      }
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedLeadIds(filteredLeads.map((l) => l.id));
+                        } else {
+                          setSelectedLeadIds([]);
+                        }
+                      }}
+                    />
+                  </th>
                   <th className="py-2.5 px-4 font-medium">Buyer Contact</th>
                   <th className="py-2.5 px-4 font-medium">Stage</th>
                   <th className="py-2.5 px-4 font-medium">Interested Units</th>
@@ -342,7 +488,7 @@ export function LeadsClient({
               <tbody className="divide-y divide-[#E7E5DE]">
                 {filteredLeads.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-10 text-center text-xs text-[#4B4D46]">
+                    <td colSpan={9} className="py-10 text-center text-xs text-[#4B4D46]">
                       No lead records match the active filter criteria.
                     </td>
                   </tr>
@@ -350,8 +496,21 @@ export function LeadsClient({
                   filteredLeads.map((lead) => (
                     <tr
                       key={lead.id}
-                      className="hover:bg-[#FAF9F5] transition-colors cursor-pointer group"
+                      className="hover:bg-[#FAF9F5] transition-colors group"
                     >
+                      <td className="py-3 px-3">
+                        <input
+                          type="checkbox"
+                          checked={selectedLeadIds.includes(lead.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedLeadIds((prev) => [...prev, lead.id]);
+                            } else {
+                              setSelectedLeadIds((prev) => prev.filter((id) => id !== lead.id));
+                            }
+                          }}
+                        />
+                      </td>
                       <td className="py-3 px-4">
                         <Link
                           href={`/leads/${lead.id}`}

@@ -1,18 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, requirePermission } from "@/lib/auth";
 import { logActivity } from "@/lib/activity";
+import { hasPermission } from "@/lib/permissions";
 
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAuth();
+    const user = await requireAuth();
+    if (!hasPermission(user.role, "properties", "view")) {
+      return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
+    }
     const { id } = await params;
     const property = await prisma.property.findUnique({
       where: { id },
       include: {
+        project: true,
         owner: true,
         assignedTo: { select: { id: true, name: true, email: true } },
         parentBuilding: true,
@@ -33,7 +38,8 @@ export async function GET(
 
     return NextResponse.json(property);
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 401 });
+    const status = error.message === "UNAUTHORIZED" ? 401 : 500;
+    return NextResponse.json({ error: error.message }, { status });
   }
 }
 
@@ -42,7 +48,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await requireAuth();
+    const user = await requirePermission("properties", "edit");
     const { id } = await params;
     const data = await req.json();
 
@@ -51,27 +57,50 @@ export async function PUT(
       return NextResponse.json({ error: "Property not found" }, { status: 404 });
     }
 
+    // Check project / unit number uniqueness if unitNumber is updated or projectId is updated
+    const targetProjectId = data.projectId !== undefined ? data.projectId : existing.projectId;
+    const targetUnitNumber = data.unitNumber !== undefined ? data.unitNumber?.trim() : existing.unitNumber;
+
+    if (targetProjectId && targetUnitNumber) {
+      const duplicate = await prisma.property.findFirst({
+        where: {
+          id: { not: id },
+          projectId: targetProjectId,
+          unitNumber: { equals: targetUnitNumber, mode: "insensitive" },
+        },
+      });
+      if (duplicate) {
+        return NextResponse.json(
+          { error: `Unit number '${targetUnitNumber}' is already taken in this project.` },
+          { status: 400 }
+        );
+      }
+    }
+
     const updated = await prisma.property.update({
       where: { id },
       data: {
-        name: data.name,
-        type: data.type,
-        parentBuildingId: data.parentBuildingId || null,
-        address: data.address,
-        locality: data.locality,
-        city: data.city,
-        state: data.state,
-        area: data.area || null,
-        areaUnit: data.areaUnit || "sq ft",
-        askingPrice: data.askingPrice || null,
-        monthlyRent: data.monthlyRent || null,
-        ownerId: data.ownerId || null,
-        assignedToId: data.assignedToId || null,
-        status: data.status,
-        description: data.description || null,
-        exclusiveSellingActive: data.exclusiveSellingActive || false,
-        exclusiveAgreementStart: data.exclusiveAgreementStart || null,
-        exclusiveAgreementEnd: data.exclusiveAgreementEnd || null,
+        name: data.name !== undefined ? data.name.trim() : existing.name,
+        projectId: data.projectId !== undefined ? (data.projectId || null) : existing.projectId,
+        unitNumber: data.unitNumber !== undefined ? (data.unitNumber?.trim() || null) : existing.unitNumber,
+        floorNumber: data.floorNumber !== undefined ? (data.floorNumber !== null && data.floorNumber !== "" ? parseInt(String(data.floorNumber), 10) : null) : existing.floorNumber,
+        type: data.type || existing.type,
+        parentBuildingId: data.parentBuildingId !== undefined ? (data.parentBuildingId || null) : existing.parentBuildingId,
+        address: data.address !== undefined ? data.address.trim() : existing.address,
+        locality: data.locality !== undefined ? data.locality.trim() : existing.locality,
+        city: data.city !== undefined ? data.city.trim() : existing.city,
+        state: data.state || existing.state,
+        area: data.area !== undefined ? (data.area ? parseFloat(data.area) : null) : existing.area,
+        areaUnit: data.areaUnit || existing.areaUnit,
+        askingPrice: data.askingPrice !== undefined ? (data.askingPrice ? parseFloat(data.askingPrice) : null) : existing.askingPrice,
+        monthlyRent: data.monthlyRent !== undefined ? (data.monthlyRent ? parseFloat(data.monthlyRent) : null) : existing.monthlyRent,
+        ownerId: data.ownerId !== undefined ? (data.ownerId || null) : existing.ownerId,
+        assignedToId: data.assignedToId !== undefined ? (data.assignedToId || null) : existing.assignedToId,
+        status: data.status || existing.status,
+        description: data.description !== undefined ? data.description : existing.description,
+        exclusiveSellingActive: data.exclusiveSellingActive !== undefined ? data.exclusiveSellingActive : existing.exclusiveSellingActive,
+        exclusiveAgreementStart: data.exclusiveAgreementStart ? new Date(data.exclusiveAgreementStart) : (data.exclusiveAgreementStart === null ? null : existing.exclusiveAgreementStart),
+        exclusiveAgreementEnd: data.exclusiveAgreementEnd ? new Date(data.exclusiveAgreementEnd) : (data.exclusiveAgreementEnd === null ? null : existing.exclusiveAgreementEnd),
       },
     });
 
@@ -85,6 +114,12 @@ export async function PUT(
 
     return NextResponse.json({ success: true, property: updated });
   } catch (error: any) {
+    if (error.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+    if (error.message.startsWith("FORBIDDEN")) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
@@ -94,10 +129,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await requireAuth();
-    if (user.role !== "OWNER") {
-      return NextResponse.json({ error: "Only agency owner can delete property records" }, { status: 403 });
-    }
+    const user = await requirePermission("properties", "delete");
 
     const { id } = await params;
 

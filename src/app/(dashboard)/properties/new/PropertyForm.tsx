@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
 interface PropertyFormProps {
+  projects?: { id: string; name: string; code: string; status?: string }[];
   buildings: { id: string; name: string }[];
   contacts: { id: string; name: string; phone: string }[];
   staff: { id: string; name: string }[];
@@ -13,6 +14,7 @@ interface PropertyFormProps {
 }
 
 export function PropertyForm({
+  projects = [],
   buildings,
   contacts,
   staff,
@@ -23,6 +25,13 @@ export function PropertyForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [projectId, setProjectId] = useState<string>(initialData?.projectId || "");
+  const [unitNumber, setUnitNumber] = useState(initialData?.unitNumber || "");
+  const [floorNumber, setFloorNumber] = useState(
+    initialData?.floorNumber !== undefined && initialData?.floorNumber !== null
+      ? String(initialData.floorNumber)
+      : ""
+  );
   const [type, setType] = useState<string>(initialData?.type || "FLAT");
   const [name, setName] = useState(initialData?.name || "");
   const [parentBuildingId, setParentBuildingId] = useState(
@@ -64,6 +73,9 @@ export function PropertyForm({
     try {
       const payload = {
         name,
+        projectId: projectId || null,
+        unitNumber: unitNumber || null,
+        floorNumber: floorNumber !== "" ? parseInt(floorNumber, 10) : null,
         type,
         parentBuildingId: type === "FLAT" && parentBuildingId ? parentBuildingId : null,
         address,
@@ -156,11 +168,60 @@ export function PropertyForm({
           />
         </div>
 
+        {/* Project Master Linkage */}
+        <div className="sm:col-span-2">
+          <label className="block font-medium text-[#111210] mb-1">
+            Linked Project Master (Optional)
+          </label>
+          <select
+            value={projectId}
+            onChange={(e) => setProjectId(e.target.value)}
+            className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-2 text-xs text-[#111210] focus:outline-none focus:border-[#405B48]"
+          >
+            <option value="">No Project Association (Independent Property)</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} ({p.code}) {p.status && p.status !== "ACTIVE" ? `[${p.status}]` : ""}
+              </option>
+            ))}
+          </select>
+          <span className="text-[11px] text-[#63655D] mt-0.5 block">
+            Link this unit to an exclusive project master development.
+          </span>
+        </div>
+
+        {/* Unit Number & Floor for Units */}
+        <div>
+          <label className="block font-medium text-[#111210] mb-1">
+            Unit Number / Flat No
+          </label>
+          <input
+            type="text"
+            value={unitNumber}
+            onChange={(e) => setUnitNumber(e.target.value)}
+            placeholder="e.g. 101, 402-B, Plot-14"
+            className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-2 text-xs text-[#111210] placeholder-[#63655D] focus:outline-none focus:border-[#405B48] focus:bg-white"
+          />
+        </div>
+
+        <div>
+          <label className="block font-medium text-[#111210] mb-1">
+            Floor Number
+          </label>
+          <input
+            type="number"
+            value={floorNumber}
+            onChange={(e) => setFloorNumber(e.target.value)}
+            placeholder="e.g. 1, 4, 12"
+            className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-2 text-xs text-[#111210] placeholder-[#63655D] focus:outline-none focus:border-[#405B48] focus:bg-white tabular-nums"
+          />
+        </div>
+
         {/* Parent building for flats */}
         {type === "FLAT" && (
           <div className="sm:col-span-2">
             <label className="block font-medium text-[#111210] mb-1">
-              Parent Building (Optional)
+              Parent Building Wing (Optional)
             </label>
             <select
               value={parentBuildingId}

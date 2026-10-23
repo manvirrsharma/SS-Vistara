@@ -72,6 +72,8 @@ export async function getCurrentUser() {
   return user;
 }
 
+import { AppResource, AppAction, assertPermission, isAdministrativeRole } from "./permissions";
+
 export async function requireAuth() {
   const user = await getCurrentUser();
   if (!user) {
@@ -82,9 +84,15 @@ export async function requireAuth() {
 
 export async function requireOwner() {
   const user = await requireAuth();
-  if (user.role !== Role.OWNER) {
+  if (!isAdministrativeRole(user.role)) {
     throw new Error("FORBIDDEN");
   }
+  return user;
+}
+
+export async function requirePermission(resource: AppResource, action: AppAction) {
+  const user = await requireAuth();
+  assertPermission(user, resource, action);
   return user;
 }
 

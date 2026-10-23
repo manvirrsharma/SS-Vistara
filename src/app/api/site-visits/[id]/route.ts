@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { hasPermission, getResourceScope } from "@/lib/permissions";
+import { updateSiteVisitOutcome } from "@/lib/funnel/siteVisitService";
+import { SiteVisitStatus } from "@prisma/client";
+
+export const dynamic = "force-dynamic";
 
 export async function PUT(
   req: NextRequest,
@@ -8,6 +13,14 @@ export async function PUT(
 ) {
   try {
     const user = await requireAuth();
+
+    if (!hasPermission(user.role, "site_visits", "edit")) {
+      return NextResponse.json(
+        { error: `FORBIDDEN: Role '${user.role}' lacks permission to update site visits.` },
+        { status: 403 }
+      );
+    }
+
     const { id } = await params;
     const data = await req.json();
 
@@ -20,79 +33,33 @@ export async function PUT(
     });
 
     if (!existingVisit) {
-      return NextResponse.json({ error: "Site visit not found" }, { status: 404 });
+      return NextResponse.json({ error: "Site visit not found." }, { status: 404 });
     }
 
-    const updated = await prisma.siteVisit.update({
-      where: { id },
-      data: {
-        status: data.status !== undefined ? data.status : undefined,
-        buyerFeedback: data.buyerFeedback !== undefined ? data.buyerFeedback : undefined,
-        objections: data.objections !== undefined ? data.objections : undefined,
-        nextAction: data.nextAction !== undefined ? data.nextAction : undefined,
-        notes: data.notes !== undefined ? data.notes : undefined,
-      },
+    // Record scoping check
+    const scope = getResourceScope(user.role, "site_visits", "edit");
+    if (scope === "ASSIGNED_ONLY" && existingVisit.staffId !== user.id) {
+      return NextResponse.json(
+        { error: "FORBIDDEN: You cannot alter site visits assigned to another staff member." },
+        { status: 403 }
+      );
+    }
+
+    const updated = await updateSiteVisitOutcome({
+      visitId: id,
+      actorId: user.id,
+      status: (data.status as SiteVisitStatus) || existingVisit.status,
+      buyerFeedback: data.buyerFeedback !== undefined ? data.buyerFeedback : undefined,
+      objections: data.objections !== undefined ? data.objections : undefined,
+      budgetMatch: data.budgetMatch !== undefined ? data.budgetMatch : undefined,
+      likesDislikes: data.likesDislikes !== undefined ? data.likesDislikes : undefined,
+      nextAction: data.nextAction !== undefined ? data.nextAction : undefined,
+      notes: data.notes !== undefined ? data.notes : undefined,
     });
-
-    // If marked COMPLETED, advance lead stage to SITE_VISIT_COMPLETED if currently scheduled
-    if (data.status === "COMPLETED" && existingVisit.lead.stage === "SITE_VISIT_SCHEDULED") {
-      await prisma.lead.update({
-        where: { id: existingVisit.leadId },
-        data: {
-          stage: "SITE_VISIT_COMPLETED",
-          nextAction: data.nextAction || existingVisit.lead.nextAction,
-        },
-      });
-
-      await prisma.leadStageHistory.create({
-        data: {
-          leadId: existingVisit.leadId,
-          fromStage: "SITE_VISIT_SCHEDULED",
-          toStage: "SITE_VISIT_COMPLETED",
-          reason: `Completed site visit for ${existingVisit.property.name}`,
-          changedById: user.id,
-        },
-      });
-    }
-
-    await prisma.activity.create({
-      data: {
-        leadId: existingVisit.leadId,
-        propertyId: existingVisit.propertyId,
-        siteVisitId: id,
-        userId: user.id,
-        type: data.status === "COMPLETED" ? "SITE_VISIT_COMPLETED" : "OTHER",
-        description: `Site visit status updated to ${data.status} for ${existingVisit.property.name}${data.buyerFeedback ? ` (Feedback: "${data.buyerFeedback}")` : ""}`,
-      },
-    });
-
-    // If staff schedules next follow-up right from completing visit
-    if (data.nextFollowUpDate) {
-      await prisma.followUp.create({
-        data: {
-          leadId: existingVisit.leadId,
-          assignedToId: data.assignedToId || user.id,
-          createdById: user.id,
-          dueDate: new Date(data.nextFollowUpDate),
-          actionType: data.nextFollowUpAction || "CALL",
-          description: data.nextFollowUpDesc || `Follow-up after visit to ${existingVisit.property.name}`,
-          status: "PENDING",
-        },
-      });
-
-      await prisma.activity.create({
-        data: {
-          leadId: existingVisit.leadId,
-          userId: user.id,
-          type: "FOLLOW_UP_CREATED",
-          description: `Scheduled post-visit follow-up: ${data.nextFollowUpAction || "CALL"} on ${new Date(data.nextFollowUpDate).toLocaleDateString()}`,
-        },
-      });
-    }
 
     return NextResponse.json({ success: true, siteVisit: updated });
   } catch (error: any) {
     console.error("Update site visit error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Failed to update site visit." }, { status: 500 });
   }
 }

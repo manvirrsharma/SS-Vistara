@@ -1,18 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
-import { logActivity } from "@/lib/activity";
+import { getExpensesScoped, createExpenseSafe } from "@/lib/expenses/expenseService";
 
 export async function GET(req: NextRequest) {
   try {
-    await requireAuth();
-    const expenses = await prisma.expense.findMany({
-      orderBy: { date: "desc" },
-      include: { createdBy: { select: { name: true } } },
+    const user = await requireAuth();
+    const { searchParams } = new URL(req.url);
+
+    const expenses = await getExpensesScoped(user, {
+      startDate: searchParams.get("startDate"),
+      endDate: searchParams.get("endDate"),
+      category: searchParams.get("category"),
+      propertyId: searchParams.get("propertyId"),
+      projectId: searchParams.get("projectId"),
+      createdById: searchParams.get("createdById"),
     });
+
     return NextResponse.json(expenses);
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 401 });
+    if (error.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+    }
+    if (error.message?.startsWith("FORBIDDEN")) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+    return NextResponse.json({ error: error.message || "Failed to fetch expenses" }, { status: 500 });
   }
 }
 
@@ -21,35 +33,24 @@ export async function POST(req: NextRequest) {
     const user = await requireAuth();
     const data = await req.json();
 
-    if (!data.category || !data.amount || !data.description || !data.date) {
-      return NextResponse.json(
-        { error: "Category, amount, description and date are required." },
-        { status: 400 }
-      );
-    }
+    const expense = await createExpenseSafe(user, data);
 
-    const expense = await prisma.expense.create({
-      data: {
-        category: data.category,
-        amount: data.amount,
-        date: new Date(data.date),
-        description: data.description,
-        propertyId: data.propertyId || null,
-        dealId: data.dealId || null,
-        createdById: user.id,
-      },
-    });
-
-    await logActivity({
-      userId: user.id,
-      action: "EXPENSE_RECORDED",
-      entityType: "Expense",
-      entityId: expense.id,
-      description: `Recorded expense of ₹${data.amount} for ${data.category}`,
-    });
-
-    return NextResponse.json({ success: true, expense });
+    return NextResponse.json({ success: true, expense }, { status: 201 });
   } catch (error: any) {
+    if (error.message === "UNAUTHORIZED") {
+      return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+    }
+    if (error.message?.startsWith("FORBIDDEN")) {
+      return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+    if (
+      error.message?.includes("required") ||
+      error.message?.includes("positive") ||
+      error.message?.includes("Invalid") ||
+      error.message?.includes("not found")
+    ) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     return NextResponse.json({ error: error.message || "Failed to record expense" }, { status: 500 });
   }
 }

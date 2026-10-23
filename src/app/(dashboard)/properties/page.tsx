@@ -11,6 +11,7 @@ interface PropertiesPageProps {
   searchParams: Promise<{
     type?: string;
     status?: string;
+    projectId?: string;
     query?: string;
   }>;
 }
@@ -22,6 +23,7 @@ export default async function PropertiesPage({ searchParams }: PropertiesPagePro
   const resolvedParams = await searchParams;
   const typeFilter = resolvedParams.type || "ALL";
   const statusFilter = resolvedParams.status || "ALL";
+  const projectFilter = resolvedParams.projectId || "ALL";
   const query = resolvedParams.query || "";
 
   const whereClause: any = {};
@@ -34,25 +36,37 @@ export default async function PropertiesPage({ searchParams }: PropertiesPagePro
     whereClause.status = statusFilter;
   }
 
+  if (projectFilter !== "ALL") {
+    whereClause.projectId = projectFilter;
+  }
+
   if (query) {
     whereClause.OR = [
       { name: { contains: query, mode: "insensitive" } },
+      { unitNumber: { contains: query, mode: "insensitive" } },
       { locality: { contains: query, mode: "insensitive" } },
       { city: { contains: query, mode: "insensitive" } },
       { address: { contains: query, mode: "insensitive" } },
     ];
   }
 
-  const properties = await prisma.property.findMany({
-    where: whereClause,
-    orderBy: { createdAt: "desc" },
-    include: {
-      owner: { select: { name: true, phone: true } },
-      assignedTo: { select: { name: true } },
-      parentBuilding: { select: { id: true, name: true } },
-      flats: { select: { id: true } },
-    },
-  });
+  const [properties, projects] = await Promise.all([
+    prisma.property.findMany({
+      where: whereClause,
+      orderBy: { createdAt: "desc" },
+      include: {
+        project: { select: { id: true, name: true, code: true } },
+        owner: { select: { name: true, phone: true } },
+        assignedTo: { select: { name: true } },
+        parentBuilding: { select: { id: true, name: true } },
+        flats: { select: { id: true } },
+      },
+    }),
+    prisma.project.findMany({
+      select: { id: true, name: true, code: true },
+      orderBy: { name: "asc" },
+    }),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -84,6 +98,19 @@ export default async function PropertiesPage({ searchParams }: PropertiesPagePro
               className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded pl-8 pr-3 py-1.5 text-xs text-[#111210] placeholder-[#63655D] focus:outline-none focus:border-[#405B48] focus:bg-white"
             />
           </div>
+
+          <select
+            name="projectId"
+            defaultValue={projectFilter}
+            className="bg-[#FAF9F5] border border-[#E7E5DE] rounded px-2.5 py-1.5 text-xs text-[#111210] focus:outline-none focus:border-[#405B48]"
+          >
+            <option value="ALL">All Projects</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name} ({p.code})
+              </option>
+            ))}
+          </select>
 
           <select
             name="type"
@@ -125,7 +152,8 @@ export default async function PropertiesPage({ searchParams }: PropertiesPagePro
           <table className="w-full text-left text-xs">
             <thead className="bg-[#FAF9F5] text-[#4B4D46] font-medium border-b border-[#E7E5DE]">
               <tr>
-                <th className="py-2.5 px-4 font-medium">Property Reference</th>
+                <th className="py-2.5 px-4 font-medium">Property Reference & Unit</th>
+                <th className="py-2.5 px-4 font-medium">Project Master</th>
                 <th className="py-2.5 px-4 font-medium">Type</th>
                 <th className="py-2.5 px-4 font-medium">Location</th>
                 <th className="py-2.5 px-4 font-medium text-right">Price / Rent</th>
@@ -137,7 +165,7 @@ export default async function PropertiesPage({ searchParams }: PropertiesPagePro
             <tbody className="divide-y divide-[#E7E5DE]">
               {properties.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-xs text-[#4B4D46]">
+                  <td colSpan={8} className="py-10 text-center text-xs text-[#4B4D46]">
                     No property records match the current filter criteria.
                   </td>
                 </tr>
@@ -152,7 +180,10 @@ export default async function PropertiesPage({ searchParams }: PropertiesPagePro
                         href={`/properties/${prop.id}`}
                         className="font-medium text-[#111210] hover:text-[#405B48] flex items-center gap-1.5"
                       >
-                        <span>{prop.name}</span>
+                        <span>{prop.unitNumber ? `Unit ${prop.unitNumber}` : prop.name}</span>
+                        {prop.unitNumber && (
+                          <span className="text-[10px] text-[#63655D]">({prop.name})</span>
+                        )}
                         {prop.exclusiveSellingActive && (
                           <span className="text-[10px] text-[#405B48] bg-[#EDF2EC] px-1.5 py-0.2 rounded font-normal">
                             Exclusive
@@ -163,6 +194,20 @@ export default async function PropertiesPage({ searchParams }: PropertiesPagePro
                         <div className="text-[11px] text-[#4B4D46]">
                           Building: {prop.parentBuilding.name}
                         </div>
+                      )}
+                    </td>
+
+                    <td className="py-3 px-4 text-[#4B4D46]">
+                      {prop.project ? (
+                        <Link
+                          href={`/projects/${prop.project.id}`}
+                          className="text-[#405B48] hover:underline font-medium flex items-center gap-1"
+                        >
+                          <span>{prop.project.name}</span>
+                          <span className="text-[10px] font-mono text-[#63655D]">[{prop.project.code}]</span>
+                        </Link>
+                      ) : (
+                        <span className="text-[#63655D] text-[11px]">Direct Listing</span>
                       )}
                     </td>
 

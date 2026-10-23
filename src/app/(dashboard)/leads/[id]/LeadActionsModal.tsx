@@ -153,13 +153,13 @@ export function LeadActionsModal({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/leads/${lead.id}`, {
-        method: "PUT",
+      const res = await fetch(`/api/leads/${lead.id}/stage`, {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          stage: newStage,
-          stageReason,
-          lostReason: newStage === "CLOSED_LOST" ? lostReason : undefined,
+          targetStage: newStage,
+          reason: stageReason,
+          lostReason: newStage === "LOST_CLOSED" || newStage === "CLOSED_LOST" ? lostReason : undefined,
         }),
       });
       const data = await res.json();
@@ -537,21 +537,24 @@ export function LeadActionsModal({
                   className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-2 text-xs"
                 >
                   <option value="NEW_LEAD">New Lead</option>
-                  <option value="QUALIFICATION">Qualification</option>
+                  <option value="CALLING_PENDING">Calling Pending</option>
                   <option value="CONTACTED">Contacted</option>
-                  <option value="SITE_VISIT_SCHEDULED">Site Visit Scheduled</option>
-                  <option value="SITE_VISIT_COMPLETED">Site Visit Completed</option>
-                  <option value="FOLLOW_UP_NEGOTIATION">Follow-up & Negotiation</option>
-                  <option value="BOOKED">Booked</option>
-                  <option value="CLOSED_WON">Closed Won</option>
-                  <option value="CLOSED_LOST">Closed Lost</option>
+                  <option value="QUALIFIED_LEAD">Qualified Lead</option>
+                  <option value="HOT_LEAD">Hot Lead</option>
+                  <option value="PROJECT_DETAILS_SENT">Project Details Sent</option>
+                  <option value="FOLLOW_UP_DUE">Follow-up Due</option>
+                  <option value="VISIT_PLANNED">Visit Planned</option>
+                  <option value="VISITED">Visited</option>
+                  <option value="NEGOTIATION">Negotiation</option>
+                  <option value="BOOKING_WON">Booking Won (Requires Deal)</option>
+                  <option value="LOST_CLOSED">Lost / Closed</option>
                 </select>
               </div>
 
-              {newStage === "CLOSED_LOST" ? (
+              {newStage === "LOST_CLOSED" || newStage === "CLOSED_LOST" ? (
                 <div>
                   <label className="block text-[11px] font-medium text-[#A5423B] mb-1">
-                    Lost Reason (Mandatory) *
+                    Lost / Closed Reason (Mandatory) *
                   </label>
                   <input
                     type="text"

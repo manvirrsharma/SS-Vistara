@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
+import { hasPermission } from "@/lib/permissions";
 import {
   LayoutDashboard,
+  FolderKanban,
   Building2,
   Users,
   Briefcase,
@@ -14,11 +16,15 @@ import {
   BarChart2,
   UserCheck,
   Settings,
+  PhoneCall,
+  Calendar,
   LogOut,
   Menu,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+import { Role } from "@prisma/client";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -26,7 +32,7 @@ interface AppShellProps {
     id: string;
     name: string;
     email: string;
-    role: "OWNER" | "STAFF";
+    role: Role | string;
     jobTitle?: string | null;
   };
 }
@@ -39,15 +45,20 @@ export function AppShell({ children, user }: AppShellProps) {
 
   const navigation = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Properties", href: "/properties", icon: Building2 },
+    { name: "Projects", href: "/projects", icon: FolderKanban },
+    { name: "Properties & Units", href: "/properties", icon: Building2 },
     { name: "Sales Funnel", href: "/leads", icon: Users },
+    { name: "Calling Workspace", href: "/calling", icon: PhoneCall },
+    { name: "Site Visits", href: "/site-visits", icon: Calendar },
     { name: "Contacts", href: "/contacts", icon: Users },
     { name: "Deals & Bookings", href: "/deals", icon: Briefcase },
     { name: "Follow-ups & Tasks", href: "/tasks", icon: CheckSquare },
     { name: "Rentals", href: "/rentals", icon: KeyRound },
     { name: "Expenses", href: "/expenses", icon: Receipt },
-    { name: "Reports", href: "/reports", icon: BarChart2 },
-    ...(user.role === "OWNER"
+    ...(hasPermission(user.role, "financial_reports", "view") || hasPermission(user.role, "operational_reports", "view")
+      ? [{ name: "Reports", href: "/reports", icon: BarChart2 }]
+      : []),
+    ...(hasPermission(user.role, "staff", "view")
       ? [{ name: "Staff", href: "/staff", icon: UserCheck }]
       : []),
     { name: "Settings", href: "/settings", icon: Settings },

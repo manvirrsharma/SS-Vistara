@@ -1,7 +1,8 @@
 # Deployment Guide: Next.js + aaPanel (Nginx + PM2 + PostgreSQL)
 
 Target Domain: **`estatecore.manvirr.org`**  
-Application: **Next.js 16 + Prisma ORM + PostgreSQL**
+Application: **Next.js 16 + Prisma ORM + PostgreSQL**  
+Repository: **[https://github.com/manvirrsharma/EstateCore](https://github.com/manvirrsharma/EstateCore)**
 
 ---
 
@@ -75,6 +76,9 @@ DATABASE_URL="postgresql://realestate_user:StrongSecretPassword2026!@localhost:5
    - Recommended deployment directory: `/www/wwwroot/estatecore.manvirr.org`
 2. Upload the repository code (via Git clone, SFTP, or zip upload).
    ```bash
+   # Clone directly from GitHub:
+   git clone git@github.com:manvirrsharma/EstateCore.git /www/wwwroot/estatecore.manvirr.org
+
    cd /www/wwwroot/estatecore.manvirr.org
    ```
 

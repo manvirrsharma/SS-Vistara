@@ -20,6 +20,7 @@ export default async function PropertyDetailPage({
   const property = await prisma.property.findUnique({
     where: { id },
     include: {
+      project: true,
       owner: true,
       assignedTo: { select: { id: true, name: true, email: true } },
       parentBuilding: true,
@@ -97,6 +98,25 @@ export default async function PropertyDetailPage({
                 <span className="text-[#111210] font-medium">
                   {property.type.replace("_", " ")}
                 </span>
+                {property.unitNumber && (
+                  <span className="text-[11px] text-[#405B48] block font-medium">
+                    Unit {property.unitNumber} {property.floorNumber !== null ? `(Floor ${property.floorNumber})` : ""}
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <span className="text-[#63655D] block mb-0.5">Project Association</span>
+                {property.project ? (
+                  <Link
+                    href={`/projects/${property.project.id}`}
+                    className="text-[#405B48] hover:underline font-medium block"
+                  >
+                    {property.project.name} ({property.project.code})
+                  </Link>
+                ) : (
+                  <span className="text-[#111210] font-medium">Independent Property</span>
+                )}
               </div>
 
               <div>
@@ -131,11 +151,6 @@ export default async function PropertyDetailPage({
                 <span className="text-[#111210]">
                   {property.assignedTo?.name || "Unassigned"}
                 </span>
-              </div>
-
-              <div>
-                <span className="text-[#63655D] block mb-0.5">Created Date</span>
-                <span className="text-[#4B4D46]">{formatDate(property.createdAt)}</span>
               </div>
             </div>
 

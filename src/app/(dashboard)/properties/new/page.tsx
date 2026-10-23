@@ -4,11 +4,21 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { PropertyForm } from "./PropertyForm";
 
-export default async function NewPropertyPage() {
+export default async function NewPropertyPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ projectId?: string; type?: string }>;
+}) {
   const user = await getCurrentUser();
   if (!user) return null;
 
-  const [buildings, contacts, staff] = await Promise.all([
+  const resolvedParams = searchParams ? await searchParams : {};
+
+  const [projects, buildings, contacts, staff] = await Promise.all([
+    prisma.project.findMany({
+      select: { id: true, name: true, code: true, status: true, propertyType: true },
+      orderBy: { name: "asc" },
+    }),
     prisma.property.findMany({
       where: { type: "BUILDING" },
       select: { id: true, name: true },
@@ -47,10 +57,15 @@ export default async function NewPropertyPage() {
 
       <div className="bg-white border border-[#E7E5DE] rounded p-6">
         <PropertyForm
+          projects={projects}
           buildings={buildings}
           contacts={contacts}
           staff={staff}
           currentUserId={user.id}
+          initialData={{
+            projectId: resolvedParams.projectId || "",
+            type: resolvedParams.type || "FLAT",
+          }}
         />
       </div>
     </div>
