@@ -129,11 +129,10 @@ export function PropertyForm({
         <label className="block text-[11px] font-medium text-[#4B4D46] mb-1.5 uppercase tracking-wider">
           Property Type *
         </label>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {[
-            { id: "BUILDING", label: "Building" },
-            { id: "FLAT", label: "Flat" },
-            { id: "LAND", label: "Land Parcel" },
+            { id: "FLAT", label: "Flat / Apartment" },
+            { id: "LAND", label: "Land / Plot" },
             { id: "RENTAL_PROPERTY", label: "Rental Unit" },
           ].map((item) => (
             <button

@@ -19,7 +19,9 @@ import {
   ShieldAlert,
   ChevronRight,
   Plus,
+  Radio,
 } from "lucide-react";
+import { LiveKitCallModal } from "@/components/LiveKitCallModal";
 
 interface Project {
   id: string;
@@ -143,6 +145,7 @@ export function CallingWorkspaceClient({
   const [purposeOfPurchase, setPurposeOfPurchase] = useState("");
   const [customerRemarks, setCustomerRemarks] = useState("");
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([]);
+  const [liveKitCallOpen, setLiveKitCallOpen] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [formMsg, setFormMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -450,8 +453,8 @@ export function CallingWorkspaceClient({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  {/* Click to Call tel link */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {/* Internet Call Button */}
                   {activeLead.contact.doNotCall ? (
                     <button
                       type="button"
@@ -462,13 +465,26 @@ export function CallingWorkspaceClient({
                       Calling Blocked (DNC)
                     </button>
                   ) : (
-                    <a
-                      href={`tel:${activeLead.contact.phone}`}
-                      className="inline-flex items-center px-4 py-2 text-xs font-semibold text-white bg-[#405B48] hover:bg-[#344A3A] rounded shadow-none transition"
-                    >
-                      <PhoneCall className="w-3.5 h-3.5 mr-1.5" />
-                      Call {activeLead.contact.phone}
-                    </a>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setLiveKitCallOpen(true)}
+                        className="inline-flex items-center px-4 py-2 text-xs font-semibold text-white bg-[#405B48] hover:bg-[#344A3A] rounded shadow-sm btn-3d-primary transition active:scale-95 cursor-pointer"
+                        title="Start HD Internet Call"
+                      >
+                        <Radio className="w-3.5 h-3.5 mr-1.5 text-emerald-300 animate-pulse" />
+                        <span>Internet Call</span>
+                      </button>
+
+                      <a
+                        href={`tel:${activeLead.contact.phone}`}
+                        className="inline-flex items-center px-3 py-2 text-xs font-medium text-[#4B4D46] hover:text-[#111210] border border-[#E7E5DE] rounded bg-white hover:bg-[#FAF9F5] transition"
+                        title="Direct Phone Dialer"
+                      >
+                        <PhoneCall className="w-3.5 h-3.5 mr-1 text-[#63655D]" />
+                        <span>Dialer ({activeLead.contact.phone})</span>
+                      </a>
+                    </>
                   )}
 
                   <Link
@@ -479,6 +495,27 @@ export function CallingWorkspaceClient({
                   </Link>
                 </div>
               </div>
+
+              {/* Internet Call Active Modal */}
+              {liveKitCallOpen && (
+                <LiveKitCallModal
+                  isOpen={liveKitCallOpen}
+                  leadId={activeLead.id}
+                  leadName={activeLead.contact.name}
+                  leadPhone={activeLead.contact.phone}
+                  agentName="EstateCore Agent"
+                  onClose={() => setLiveKitCallOpen(false)}
+                  onCallEnded={(duration) => {
+                    if (duration > 0) {
+                      setNotes((prev) =>
+                        prev
+                          ? `${prev}\n[Internet Call Duration: ${Math.floor(duration / 60)}m ${duration % 60}s]`
+                          : `[Internet Call Duration: ${Math.floor(duration / 60)}m ${duration % 60}s]`
+                      );
+                    }
+                  }}
+                />
+              )}
 
               {/* DNC Alert Banner if applicable */}
               {activeLead.contact.doNotCall && (

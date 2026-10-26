@@ -281,6 +281,9 @@ model Project {
   state            String
   pincode          String?
   mapLocation      String?
+  facebookUrl      String?
+  instagramUrl     String?
+  googleReviewsUrl String?
   propertyType     PropertyType  @default(BUILDING)
   configurations   String[]      @default([])
   priceMin         Decimal?      @db.Decimal(15, 2)

@@ -11,6 +11,9 @@ import {
   LayoutGrid,
   Table as TableIcon,
   ChevronRight,
+  ChevronDown,
+  Columns3,
+  Rows3,
   User,
   Calendar,
   Building,
@@ -77,6 +80,7 @@ export function LeadsClient({
   initialFilters,
 }: LeadsClientProps) {
   const [viewMode, setViewMode] = useState<"kanban" | "table">("kanban");
+  const [pipelineOrientation, setPipelineOrientation] = useState<"vertical" | "horizontal">("vertical");
   const [searchQuery, setSearchQuery] = useState(initialFilters.query || "");
   const [stageFilter, setStageFilter] = useState(initialFilters.stage || "ALL");
   const [sourceFilter, setSourceFilter] = useState(initialFilters.source || "ALL");
@@ -174,9 +178,40 @@ export function LeadsClient({
               </button>
             </div>
 
+            {viewMode === "kanban" && (
+              <div className="flex items-center rounded border border-[#E7E5DE] bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPipelineOrientation("vertical")}
+                  className={`p-1.5 rounded text-xs flex items-center gap-1 transition cursor-pointer ${
+                    pipelineOrientation === "vertical"
+                      ? "bg-[#EDF2EC] text-[#2C4233] font-medium"
+                      : "text-[#4B4D46] hover:text-[#111210]"
+                  }`}
+                  title="Vertical Stacked Pipeline (No Horizontal Scroll)"
+                >
+                  <Rows3 className="w-3.5 h-3.5" />
+                  <span className="hidden md:inline">Vertical</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPipelineOrientation("horizontal")}
+                  className={`p-1.5 rounded text-xs flex items-center gap-1 transition cursor-pointer ${
+                    pipelineOrientation === "horizontal"
+                      ? "bg-[#EDF2EC] text-[#2C4233] font-medium"
+                      : "text-[#4B4D46] hover:text-[#111210]"
+                  }`}
+                  title="Horizontal Columns Pipeline"
+                >
+                  <Columns3 className="w-3.5 h-3.5" />
+                  <span className="hidden md:inline">Horizontal</span>
+                </button>
+              </div>
+            )}
+
             <Link
               href="/calling"
-              className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-[#2C4233] bg-[#EDF2EC] hover:bg-[#E2EAE0] border border-[#D6E0D4] rounded transition"
+              className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-[#2C4233] btn-3d-secondary border border-[#D6E0D4] rounded transition"
             >
               <Phone className="w-3.5 h-3.5 mr-1.5 text-[#405B48]" />
               Calling Workspace
@@ -184,7 +219,7 @@ export function LeadsClient({
 
             <Link
               href="/leads/import"
-              className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-[#4B4D46] hover:text-[#111210] border border-[#E7E5DE] rounded bg-white hover:bg-[#FAF9F5] transition"
+              className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-[#4B4D46] hover:text-[#111210] border border-[#E7E5DE] rounded btn-3d-secondary transition"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 mr-1.5 text-[#405B48]" />
               Import Spreadsheet
@@ -192,7 +227,7 @@ export function LeadsClient({
 
             <Link
               href="/leads/new"
-              className="inline-flex items-center px-3.5 py-1.5 text-xs font-medium text-white bg-[#405B48] hover:bg-[#344A3A] rounded transition-colors shadow-none"
+              className="inline-flex items-center px-3.5 py-1.5 text-xs font-medium text-white btn-3d-primary rounded transition-all"
             >
               <Plus className="w-3.5 h-3.5 mr-1.5" />
               Capture Lead
@@ -201,27 +236,27 @@ export function LeadsClient({
         }
       />
 
-      {/* Operational Funnel Summary Cards */}
+      {/* Operational Funnel Summary Cards with 3D Depth */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-white border border-[#E7E5DE] rounded p-3">
+        <div className="depth-card border border-[#E7E5DE] rounded-lg p-3 depth-stat-tile">
           <span className="text-[11px] text-[#63655D] block">Total Active Leads</span>
           <span className="text-base font-semibold text-[#111210]">
             {leads.filter((l) => !["BOOKING_WON", "LOST_CLOSED", "CLOSED_WON", "CLOSED_LOST"].includes(l.stage)).length}
           </span>
         </div>
-        <div className="bg-white border border-[#E7E5DE] rounded p-3">
+        <div className="depth-card border border-[#E7E5DE] rounded-lg p-3 depth-stat-tile">
           <span className="text-[11px] text-[#2C4233] block">Qualified & Hot Leads</span>
           <span className="text-base font-semibold text-[#2C4233]">
             {leads.filter((l) => l.stage === "QUALIFIED_LEAD" || l.stage === "HOT_LEAD").length}
           </span>
         </div>
-        <div className="bg-white border border-[#E7E5DE] rounded p-3">
+        <div className="depth-card border border-[#E7E5DE] rounded-lg p-3 depth-stat-tile">
           <span className="text-[11px] text-[#986C2D] block">Follow-up Due</span>
           <span className="text-base font-semibold text-[#986C2D]">
             {leads.filter((l) => l.followUps && l.followUps.length > 0).length}
           </span>
         </div>
-        <div className="bg-white border border-[#E7E5DE] rounded p-3">
+        <div className="depth-card border border-[#E7E5DE] rounded-lg p-3 depth-stat-tile">
           <span className="text-[11px] text-[#B91C1C] block">Overdue Action</span>
           <span className="text-base font-semibold text-[#B91C1C]">
             {leads.filter((l) => {
@@ -233,8 +268,8 @@ export function LeadsClient({
         </div>
       </div>
 
-      {/* Filter Bar */}
-      <div className="bg-white border border-[#E7E5DE] rounded p-3 flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between">
+      {/* Filter Bar with 3D Depth */}
+      <div className="depth-card border border-[#E7E5DE] rounded-lg p-3 flex flex-col md:flex-row gap-2.5 items-stretch md:items-center justify-between">
         <div className="flex-1 flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="w-3.5 h-3.5 text-[#4B4D46] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -243,7 +278,7 @@ export function LeadsClient({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by buyer name, phone, or interested property..."
-              className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded pl-8 pr-3 py-1.5 text-xs text-[#111210] placeholder-[#63655D] focus:outline-none focus:border-[#405B48] focus:bg-white"
+              className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded-md pl-8 pr-3 py-1.5 text-xs text-[#111210] placeholder-[#63655D] focus:outline-none focus:border-[#405B48] focus:bg-white shadow-[inset_0_1px_2px_rgba(17,18,16,0.04)]"
             />
           </div>
 
@@ -322,94 +357,187 @@ export function LeadsClient({
 
       {/* Main View Area */}
       {viewMode === "kanban" ? (
-        /* Kanban Pipeline View (Scrollable horizontally on small screens) */
-        <div className="overflow-x-auto pb-4">
-          <div className="flex gap-3.5 min-w-[1280px]">
+        pipelineOrientation === "vertical" ? (
+          /* Vertical Stacked Stages Pipeline (No Horizontal Scroll - fluid page height) */
+          <div className="space-y-4">
             {STAGES.map((col) => {
               const stageLeads = filteredLeads.filter((l) => l.stage === col.id);
+              if (stageFilter !== "ALL" && stageFilter !== col.id) return null;
+
               return (
                 <div
                   key={col.id}
-                  className="w-[280px] flex-shrink-0 bg-[#FAF9F5] border border-[#E7E5DE] rounded flex flex-col max-h-[750px]"
+                  className="bg-white border border-[#E7E5DE] rounded-lg overflow-hidden depth-card"
                 >
-                  {/* Column Header */}
-                  <div className="px-3 py-2.5 border-b border-[#E7E5DE] bg-white flex items-center justify-between rounded-t">
-                    <span className="text-xs font-semibold text-[#111210] truncate">
-                      {col.label}
-                    </span>
-                    <span className="text-[11px] font-mono text-[#4B4D46] bg-[#F2F0EB] px-1.5 py-0.2 rounded border border-[#E7E5DE]">
-                      {stageLeads.length}
-                    </span>
+                  {/* Stage Accordion / Section Header */}
+                  <div className="px-4 py-3 bg-gradient-to-r from-white via-[#FAF9F5] to-white border-b border-[#E7E5DE] flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#405B48]" />
+                      <span className="text-xs font-semibold text-[#111210]">
+                        {col.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-mono text-[#2C4233] bg-[#EDF2EC] px-2 py-0.5 rounded border border-[#D0DEC4] font-medium">
+                        {stageLeads.length} lead{stageLeads.length !== 1 ? "s" : ""}
+                      </span>
+                    </div>
                   </div>
 
-                  {/* Cards List */}
-                  <div className="p-2 space-y-2.5 overflow-y-auto flex-1">
+                  {/* Cards Grid */}
+                  <div className="p-3 bg-[#FAF9F5]/40">
                     {stageLeads.length === 0 ? (
-                      <div className="py-8 text-center text-[11px] text-[#63655D]">
+                      <div className="py-4 text-center text-xs text-[#8B8D85]">
                         No leads in this stage
                       </div>
                     ) : (
-                      stageLeads.map((lead) => {
-                        const nextFollowUp = lead.followUps[0];
-                        const lastVisit = lead.siteVisits[0];
-                        return (
-                          <Link
-                            key={lead.id}
-                            href={`/leads/${lead.id}`}
-                            className="block p-3 bg-white border border-[#E7E5DE] hover:border-[#D0DEC4] hover:shadow-xs rounded text-xs transition group"
-                          >
-                            <div className="flex items-start justify-between gap-1 mb-1.5">
-                              <span className="font-medium text-[#111210] group-hover:text-[#405B48] truncate">
-                                {lead.contact.name}
-                              </span>
-                              <span className="text-[10px] text-[#4B4D46] bg-[#F2F0EB] px-1.5 py-0.2 rounded font-normal flex-shrink-0">
-                                {lead.source.replace("_", " ").toLowerCase()}
-                              </span>
-                            </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                        {stageLeads.map((lead) => {
+                          const nextFollowUp = lead.followUps[0];
+                          return (
+                            <Link
+                              key={lead.id}
+                              href={`/leads/${lead.id}`}
+                              className="block p-3 depth-card depth-card-interactive border border-[#E7E5DE] hover:border-[#D0DEC4] rounded-lg text-xs group bg-white transition"
+                            >
+                              <div className="flex items-start justify-between gap-1 mb-1.5">
+                                <span className="font-semibold text-[#111210] group-hover:text-[#405B48] truncate">
+                                  {lead.contact.name}
+                                </span>
+                                <span className="text-[10px] text-[#4B4D46] bg-[#F2F0EB] px-1.5 py-0.5 rounded font-normal flex-shrink-0 depth-badge">
+                                  {lead.source.replace("_", " ").toLowerCase()}
+                                </span>
+                              </div>
 
-                            <div className="text-[11px] text-[#4B4D46] flex items-center gap-1.5 mb-1.5">
-                              <Phone className="w-3 h-3 opacity-60 flex-shrink-0" />
-                              <span className="truncate">{lead.contact.phone}</span>
-                            </div>
+                              <div className="text-[11px] text-[#4B4D46] flex items-center gap-1.5 mb-1.5">
+                                <Phone className="w-3 h-3 opacity-60 flex-shrink-0" />
+                                <span className="truncate">{lead.contact.phone}</span>
+                              </div>
 
-                            {lead.propertyInterests.length > 0 && (
-                              <div className="text-[11px] text-[#111210] mb-2 truncate">
-                                <span className="text-[#63655D]">Interest: </span>
-                                {lead.propertyInterests[0].property.name}
-                                {lead.propertyInterests.length > 1 && (
-                                  <span className="text-[#4B4D46]"> +{lead.propertyInterests.length - 1}</span>
+                              {lead.propertyInterests.length > 0 && (
+                                <div className="text-[11px] text-[#111210] mb-2 truncate">
+                                  <span className="text-[#63655D]">Interest: </span>
+                                  <span className="font-medium">{lead.propertyInterests[0].property.name}</span>
+                                  {lead.propertyInterests.length > 1 && (
+                                    <span className="text-[#4B4D46]"> +{lead.propertyInterests.length - 1}</span>
+                                  )}
+                                </div>
+                              )}
+
+                              {lead.budgetMax && (
+                                <div className="text-[11px] font-medium text-[#111210] mb-2 tabular-nums">
+                                  Budget: {formatCurrency(Number(lead.budgetMax))}
+                                </div>
+                              )}
+
+                              <div className="pt-2 border-t border-[#F2F0EB] flex items-center justify-between text-[10px] text-[#4B4D46]">
+                                <span className="truncate">{lead.assignedTo?.name || "Unassigned"}</span>
+                                {nextFollowUp && (
+                                  <span className="text-[#986C2D] font-medium flex items-center gap-1 truncate">
+                                    <Calendar className="w-2.5 h-2.5" />
+                                    {formatDate(nextFollowUp.dueDate)}
+                                  </span>
                                 )}
                               </div>
-                            )}
-
-                            {lead.budgetMax && (
-                              <div className="text-[11px] font-medium text-[#111210] mb-2 tabular-nums">
-                                Budget: {formatCurrency(Number(lead.budgetMax))}
-                              </div>
-                            )}
-
-                            <div className="pt-2 border-t border-[#F2F0EB] flex items-center justify-between text-[10px] text-[#4B4D46]">
-                              <span className="truncate">{lead.assignedTo?.name || "Unassigned"}</span>
-                              {nextFollowUp && (
-                                <span className="text-[#986C2D] font-medium flex items-center gap-1 truncate">
-                                  <Calendar className="w-2.5 h-2.5" />
-                                  {formatDate(nextFollowUp.dueDate)}
-                                </span>
-                              )}
-                            </div>
-                          </Link>
-                        );
-                      })
+                            </Link>
+                          );
+                        })}
+                      </div>
                     )}
                   </div>
                 </div>
               );
             })}
           </div>
-        </div>
+        ) : (
+          /* Kanban Pipeline View (Scrollable horizontally on small screens) */
+          <div className="overflow-x-auto pb-4">
+            <div className="flex gap-3.5 min-w-[1280px]">
+              {STAGES.map((col) => {
+                const stageLeads = filteredLeads.filter((l) => l.stage === col.id);
+                return (
+                  <div
+                    key={col.id}
+                    className="w-[280px] flex-shrink-0 bg-[#FAF9F5] border border-[#E7E5DE] rounded flex flex-col max-h-[750px]"
+                  >
+                    {/* Column Header */}
+                    <div className="px-3 py-2.5 border-b border-[#E7E5DE] bg-white flex items-center justify-between rounded-t">
+                      <span className="text-xs font-semibold text-[#111210] truncate">
+                        {col.label}
+                      </span>
+                      <span className="text-[11px] font-mono text-[#4B4D46] bg-[#F2F0EB] px-1.5 py-0.2 rounded border border-[#E7E5DE]">
+                        {stageLeads.length}
+                      </span>
+                    </div>
+
+                    {/* Cards List */}
+                    <div className="p-2 space-y-2.5 overflow-y-auto flex-1">
+                      {stageLeads.length === 0 ? (
+                        <div className="py-8 text-center text-[11px] text-[#63655D]">
+                          No leads in this stage
+                        </div>
+                      ) : (
+                        stageLeads.map((lead) => {
+                          const nextFollowUp = lead.followUps[0];
+                          return (
+                            <Link
+                              key={lead.id}
+                              href={`/leads/${lead.id}`}
+                              className="block p-3 depth-card depth-card-interactive border border-[#E7E5DE] hover:border-[#D0DEC4] rounded-lg text-xs group bg-white"
+                            >
+                              <div className="flex items-start justify-between gap-1 mb-1.5">
+                                <span className="font-medium text-[#111210] group-hover:text-[#405B48] truncate">
+                                  {lead.contact.name}
+                                </span>
+                                <span className="text-[10px] text-[#4B4D46] bg-[#F2F0EB] px-1.5 py-0.5 rounded font-normal flex-shrink-0 depth-badge">
+                                  {lead.source.replace("_", " ").toLowerCase()}
+                                </span>
+                              </div>
+
+                              <div className="text-[11px] text-[#4B4D46] flex items-center gap-1.5 mb-1.5">
+                                <Phone className="w-3 h-3 opacity-60 flex-shrink-0" />
+                                <span className="truncate">{lead.contact.phone}</span>
+                              </div>
+
+                              {lead.propertyInterests.length > 0 && (
+                                <div className="text-[11px] text-[#111210] mb-2 truncate">
+                                  <span className="text-[#63655D]">Interest: </span>
+                                  {lead.propertyInterests[0].property.name}
+                                  {lead.propertyInterests.length > 1 && (
+                                    <span className="text-[#4B4D46]"> +{lead.propertyInterests.length - 1}</span>
+                                  )}
+                                </div>
+                              )}
+
+                              {lead.budgetMax && (
+                                <div className="text-[11px] font-medium text-[#111210] mb-2 tabular-nums">
+                                  Budget: {formatCurrency(Number(lead.budgetMax))}
+                                </div>
+                              )}
+
+                              <div className="pt-2 border-t border-[#F2F0EB] flex items-center justify-between text-[10px] text-[#4B4D46]">
+                                <span className="truncate">{lead.assignedTo?.name || "Unassigned"}</span>
+                                {nextFollowUp && (
+                                  <span className="text-[#986C2D] font-medium flex items-center gap-1 truncate">
+                                    <Calendar className="w-2.5 h-2.5" />
+                                    {formatDate(nextFollowUp.dueDate)}
+                                  </span>
+                                )}
+                              </div>
+                            </Link>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )
       ) : (
-        /* Operational Data Table View */
-        <div className="bg-white border border-[#E7E5DE] rounded overflow-hidden">
+        /* Operational Data Table View with 3D Elevation */
+        <div className="depth-card border border-[#E7E5DE] rounded-lg overflow-hidden">
           {/* Bulk Selection Bar */}
           {selectedLeadIds.length > 0 && (
             <div className="bg-[#EDF2EC] px-4 py-2 border-b border-[#D6E0D4] flex flex-wrap items-center justify-between gap-3 text-xs">

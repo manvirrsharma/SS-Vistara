@@ -66,7 +66,7 @@ export function StatusBadge({ status, className }: BadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border tracking-normal select-none",
+        "inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border tracking-normal select-none depth-badge transition-transform active:scale-95",
         styles,
         className
       )}

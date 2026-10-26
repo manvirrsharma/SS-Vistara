@@ -50,7 +50,7 @@ export default async function NewPropertyPage({
             New Property Record
           </h1>
           <p className="text-xs text-[#4B4D46]">
-            Add a residential building, exclusive flat mandate, land parcel or managed rental unit
+            Add an exclusive flat mandate, land parcel or managed rental unit
           </p>
         </div>
       </div>

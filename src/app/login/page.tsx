@@ -34,8 +34,9 @@ function LoginForm() {
 
       router.push(callbackUrl);
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || "An unexpected error occurred");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "An unexpected error occurred";
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -55,9 +56,9 @@ function LoginForm() {
   };
 
   return (
-    <div className="bg-white border border-[#E7E5DE] rounded p-6 sm:p-7 shadow-sm">
+    <div className="depth-card border border-[#E7E5DE] rounded-xl p-6 sm:p-7">
       {error && (
-        <div className="mb-4 p-3 rounded bg-[#FBF1F0] border border-[#EFC5C2] text-[#A5423B] text-xs">
+        <div className="mb-4 p-3 rounded-lg bg-[#FBF1F0] border border-[#EFC5C2] text-[#A5423B] text-xs shadow-sm">
           {error}
         </div>
       )}
@@ -72,7 +73,7 @@ function LoginForm() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-2 text-xs text-[#111210] placeholder-[#63655D] focus:outline-none focus:border-[#405B48] focus:bg-white"
+            className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded-md px-3 py-2 text-xs text-[#111210] placeholder-[#63655D] focus:outline-none focus:border-[#405B48] focus:bg-white shadow-[inset_0_1px_2px_rgba(17,18,16,0.04)] transition-all"
             placeholder="name@agency.com"
           />
         </div>
@@ -86,7 +87,7 @@ function LoginForm() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-2 text-xs text-[#111210] placeholder-[#63655D] focus:outline-none focus:border-[#405B48] focus:bg-white"
+            className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded-md px-3 py-2 text-xs text-[#111210] placeholder-[#63655D] focus:outline-none focus:border-[#405B48] focus:bg-white shadow-[inset_0_1px_2px_rgba(17,18,16,0.04)] transition-all"
             placeholder="••••••••••••"
           />
         </div>
@@ -94,9 +95,15 @@ function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-2 px-3 bg-[#405B48] hover:bg-[#344A3A] text-white font-medium text-xs rounded transition-colors disabled:opacity-50 cursor-pointer"
+          className="w-full py-2.5 px-3 btn-3d-primary text-white font-medium text-xs rounded-md transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center"
         >
-          {loading ? "Authenticating..." : "Sign In to Workspace"}
+          {loading ? (
+            <span className="inline-flex items-center">
+              <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" /> Authenticating...
+            </span>
+          ) : (
+            "Sign In to Workspace"
+          )}
         </button>
       </form>
 
@@ -105,30 +112,30 @@ function LoginForm() {
         <span className="text-[11px] text-[#4B4D46] block mb-2 text-center">
           Demo Quick-Fill Credentials
         </span>
-        <div className="grid grid-cols-3 gap-1.5 text-center">
+        <div className="grid grid-cols-3 gap-2 text-center">
           <button
             type="button"
             onClick={() => setCredentials("owner")}
-            className="p-1.5 rounded border border-[#E7E5DE] bg-[#FAF9F5] hover:bg-[#F2F0EB] text-[11px] text-[#111210] font-medium cursor-pointer"
+            className="p-2 rounded-md border border-[#E7E5DE] btn-3d-secondary text-[11px] text-[#111210] font-medium cursor-pointer"
           >
             Owner
-            <span className="block text-[10px] text-[#4B4D46]">Rajesh</span>
+            <span className="block text-[10px] text-[#4B4D46] font-normal">Rajesh</span>
           </button>
           <button
             type="button"
             onClick={() => setCredentials("staff1")}
-            className="p-1.5 rounded border border-[#E7E5DE] bg-[#FAF9F5] hover:bg-[#F2F0EB] text-[11px] text-[#111210] font-medium cursor-pointer"
+            className="p-2 rounded-md border border-[#E7E5DE] btn-3d-secondary text-[11px] text-[#111210] font-medium cursor-pointer"
           >
             Sales Staff
-            <span className="block text-[10px] text-[#4B4D46]">Amit</span>
+            <span className="block text-[10px] text-[#4B4D46] font-normal">Amit</span>
           </button>
           <button
             type="button"
             onClick={() => setCredentials("staff2")}
-            className="p-1.5 rounded border border-[#E7E5DE] bg-[#FAF9F5] hover:bg-[#F2F0EB] text-[11px] text-[#111210] font-medium cursor-pointer"
+            className="p-2 rounded-md border border-[#E7E5DE] btn-3d-secondary text-[11px] text-[#111210] font-medium cursor-pointer"
           >
             Leasing Staff
-            <span className="block text-[10px] text-[#4B4D46]">Priya</span>
+            <span className="block text-[10px] text-[#4B4D46] font-normal">Priya</span>
           </button>
         </div>
       </div>

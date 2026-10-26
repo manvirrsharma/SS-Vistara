@@ -208,7 +208,7 @@ export default async function ProjectDetailPage({
             </div>
 
             {/* Links and Brochure */}
-            {(project.brochureUrl || project.mapLocation) && (
+            {(project.brochureUrl || project.mapLocation || project.facebookUrl || project.instagramUrl || project.googleReviewsUrl) && (
               <div className="pt-3 border-t border-[#E7E5DE] flex flex-wrap gap-3 text-xs">
                 {project.brochureUrl && (
                   <a
@@ -229,6 +229,39 @@ export default async function ProjectDetailPage({
                     className="inline-flex items-center gap-1.5 text-[#405B48] hover:text-[#2C4233] underline"
                   >
                     <span>Open in Google Maps</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+                {project.facebookUrl && (
+                  <a
+                    href={project.facebookUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[#405B48] hover:text-[#2C4233] underline"
+                  >
+                    <span>Facebook</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+                {project.instagramUrl && (
+                  <a
+                    href={project.instagramUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[#405B48] hover:text-[#2C4233] underline"
+                  >
+                    <span>Instagram</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                )}
+                {project.googleReviewsUrl && (
+                  <a
+                    href={project.googleReviewsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-[#986C2D] hover:text-[#7d561e] underline"
+                  >
+                    <span>Google Reviews</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 )}

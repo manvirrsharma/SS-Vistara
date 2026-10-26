@@ -44,3 +44,138 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* ═══════════════════════════════════════════════════════
+   3D DEPTH & TACTILE ELEVATION SYSTEM
+   ═══════════════════════════════════════════════════════ */
+
+/* Subtle ambient backdrop lighting for perspective */
+body {
+  background-image: 
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(64, 91, 72, 0.05), transparent 70%),
+    radial-gradient(circle 600px at 100% 100%, rgba(152, 108, 45, 0.03), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* 3D Card Surfaces with top-edge specular highlight & warm multi-layered drop shadow */
+.depth-card {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FCFBF9 100%);
+  box-shadow:
+    0 1px 1px rgba(17, 18, 16, 0.02),
+    0 3px 6px -1px rgba(17, 18, 16, 0.04),
+    0 8px 18px -4px rgba(17, 18, 16, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.02);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+}
+
+/* Interactive 3D hover lift */
+.depth-card-interactive {
+  transform: translateZ(0);
+}
+.depth-card-interactive:hover {
+  transform: translateY(-2.5px) scale([1.002]);
+  box-shadow:
+    0 2px 4px rgba(17, 18, 16, 0.02),
+    0 8px 16px -2px rgba(17, 18, 16, 0.07),
+    0 16px 32px -6px rgba(17, 18, 16, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+.depth-card-interactive:active {
+  transform: translateY(0px) scale(0.998);
+  box-shadow:
+    0 1px 2px rgba(17, 18, 16, 0.04),
+    0 3px 6px -1px rgba(17, 18, 16, 0.05),
+    inset 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+/* Inset 3D well / recessed panel for counters, tags, and data strips */
+.depth-inset {
+  background: linear-gradient(180deg, #F5F3ED 0%, #FAF9F5 100%);
+  box-shadow:
+    inset 0 1px 3px rgba(17, 18, 16, 0.06),
+    inset 0 1px 1px rgba(17, 18, 16, 0.04),
+    0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* 3D Primary Button with extruded bevel & tactile click displacement */
+.btn-3d-primary {
+  background: linear-gradient(180deg, #486851 0%, #3a5342 100%);
+  box-shadow:
+    0 1px 2px rgba(44, 66, 51, 0.2),
+    0 3px 6px rgba(44, 66, 51, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -2px 0 rgba(17, 30, 22, 0.45);
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn-3d-primary:hover {
+  background: linear-gradient(180deg, #4f7359 0%, #344a3a 100%);
+  box-shadow:
+    0 2px 4px rgba(44, 66, 51, 0.25),
+    0 6px 12px rgba(44, 66, 51, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 0 rgba(17, 30, 22, 0.5);
+  transform: translateY(-1px);
+}
+.btn-3d-primary:active {
+  transform: translateY(1.5px);
+  box-shadow:
+    0 1px 2px rgba(44, 66, 51, 0.15),
+    inset 0 2px 3px rgba(0, 0, 0, 0.35),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* 3D Secondary / Ghost Button */
+.btn-3d-secondary {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8F7F3 100%);
+  box-shadow:
+    0 1px 2px rgba(17, 18, 16, 0.04),
+    0 2px 4px rgba(17, 18, 16, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(216, 213, 204, 0.6);
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn-3d-secondary:hover {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F1EFE8 100%);
+  box-shadow:
+    0 2px 4px rgba(17, 18, 16, 0.06),
+    0 4px 8px rgba(17, 18, 16, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(200, 197, 186, 0.8);
+  transform: translateY(-1px);
+}
+.btn-3d-secondary:active {
+  transform: translateY(1px);
+  box-shadow:
+    0 1px 1px rgba(17, 18, 16, 0.04),
+    inset 0 1px 2px rgba(17, 18, 16, 0.08);
+}
+
+/* Floating 3D Sidebar elevation */
+.depth-sidebar {
+  box-shadow:
+    1px 0 0 rgba(231, 229, 222, 0.9),
+    4px 0 16px -4px rgba(17, 18, 16, 0.04),
+    12px 0 28px -8px rgba(17, 18, 16, 0.03);
+}
+
+/* 3D Metric tile */
+.depth-stat-tile {
+  background: linear-gradient(180deg, #FFFFFF 0%, #FAFAF8 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 1px 0 0 rgba(255, 255, 255, 0.6);
+  transition: all 0.2s ease;
+}
+.depth-stat-tile:hover {
+  background: #FFFFFF;
+}
+
+/* 3D Badge / Pill */
+.depth-badge {
+  box-shadow:
+    0 1px 2px rgba(17, 18, 16, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.05);
+}
+

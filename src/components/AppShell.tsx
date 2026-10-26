@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { hasPermission } from "@/lib/permissions";
+import { useLanguage } from "@/lib/LanguageContext";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import {
   LayoutDashboard,
   FolderKanban,
@@ -42,26 +44,27 @@ export function AppShell({ children, user }: AppShellProps) {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const { t } = useLanguage();
 
   const navigation = [
-    { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Projects", href: "/projects", icon: FolderKanban },
-    { name: "Properties & Units", href: "/properties", icon: Building2 },
-    { name: "Sales Funnel", href: "/leads", icon: Users },
-    { name: "Calling Workspace", href: "/calling", icon: PhoneCall },
-    { name: "Site Visits", href: "/site-visits", icon: Calendar },
-    { name: "Contacts", href: "/contacts", icon: Users },
-    { name: "Deals & Bookings", href: "/deals", icon: Briefcase },
-    { name: "Follow-ups & Tasks", href: "/tasks", icon: CheckSquare },
-    { name: "Rentals", href: "/rentals", icon: KeyRound },
-    { name: "Expenses", href: "/expenses", icon: Receipt },
+    { name: t.dashboard, href: "/dashboard", icon: LayoutDashboard },
+    { name: t.projects, href: "/projects", icon: FolderKanban },
+    { name: t.propertiesAndUnits, href: "/properties", icon: Building2 },
+    { name: t.salesFunnel, href: "/leads", icon: Users },
+    { name: t.callingWorkspace, href: "/calling", icon: PhoneCall },
+    { name: t.siteVisits, href: "/site-visits", icon: Calendar },
+    { name: t.contacts, href: "/contacts", icon: Users },
+    { name: t.dealsAndBookings, href: "/deals", icon: Briefcase },
+    { name: t.followUpsAndTasks, href: "/tasks", icon: CheckSquare },
+    { name: t.rentals, href: "/rentals", icon: KeyRound },
+    { name: t.expenses, href: "/expenses", icon: Receipt },
     ...(hasPermission(user.role, "financial_reports", "view") || hasPermission(user.role, "operational_reports", "view")
-      ? [{ name: "Reports", href: "/reports", icon: BarChart2 }]
+      ? [{ name: t.reports, href: "/reports", icon: BarChart2 }]
       : []),
     ...(hasPermission(user.role, "staff", "view")
-      ? [{ name: "Staff", href: "/staff", icon: UserCheck }]
+      ? [{ name: t.staff, href: "/staff", icon: UserCheck }]
       : []),
-    { name: "Settings", href: "/settings", icon: Settings },
+    { name: t.settings, href: "/settings", icon: Settings },
   ];
 
   const handleLogout = async () => {
@@ -85,14 +88,17 @@ export function AppShell({ children, user }: AppShellProps) {
             EstateCore
           </span>
           <span className="text-[10px] text-[#405B48] font-medium bg-[#EDF2EC] px-1.5 py-0.5 rounded border border-[#D0DEC4]">
-            {user.role === "OWNER" ? "Owner" : "Staff"}
+            {user.role === "OWNER" ? t.owner : t.staffRole}
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          {/* Mobile Language Switcher */}
+          <LanguageSwitcher compact={true} />
+
           <Link
             href="/leads/new"
             className="p-1.5 text-[#405B48] hover:bg-[#EDF2EC] rounded border border-[#D0DEC4] bg-white transition text-xs flex items-center"
-            title="Quick Capture Lead"
+            title={t.quickCaptureLead}
           >
             <PhoneCall className="w-4 h-4" />
           </Link>
@@ -112,8 +118,11 @@ export function AppShell({ children, user }: AppShellProps) {
           <div className="bg-white flex flex-col max-h-[calc(100vh-49px)] w-full overflow-hidden shadow-2xl border-t border-[#E7E5DE]">
             {/* Scrollable Nav Grid */}
             <div className="p-4 overflow-y-auto flex-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#63655D] mb-2 px-1">
-                Navigation
+              <div className="flex items-center justify-between mb-2 px-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#63655D]">
+                  {t.navigationHeader}
+                </span>
+                <LanguageSwitcher compact={true} />
               </div>
               <nav className="grid grid-cols-2 gap-1.5">
                 {navigation.map((item) => {
@@ -124,7 +133,7 @@ export function AppShell({ children, user }: AppShellProps) {
                   const Icon = item.icon;
                   return (
                     <Link
-                      key={item.name}
+                      key={item.href}
                       href={item.href}
                       onClick={() => setMobileMenuOpen(false)}
                       className={cn(
@@ -154,32 +163,37 @@ export function AppShell({ children, user }: AppShellProps) {
                 className="inline-flex items-center px-3 py-1.5 text-xs text-[#A5423B] bg-white border border-[#EFC5C2] rounded hover:bg-[#FBF1F0] transition flex-shrink-0 font-medium cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5 mr-1" />
-                {loggingOut ? "Exiting..." : "Sign Out"}
+                {loggingOut ? t.exiting : t.signOut}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Desktop Left Sidebar (Compact, 230px, restrained) */}
-      <aside className="hidden md:flex flex-col w-[230px] bg-white border-r border-[#E7E5DE] flex-shrink-0 min-h-screen sticky top-0 h-screen">
-        {/* Wordmark Agency Identity */}
-        <div className="px-5 py-4 border-b border-[#E7E5DE] flex items-center justify-between">
+      {/* Desktop Left Sidebar (Compact, 230px, restrained with 3D elevation) */}
+      <aside className="hidden md:flex flex-col w-[230px] bg-white border-r border-[#E7E5DE] flex-shrink-0 min-h-screen sticky top-0 h-screen depth-sidebar z-20">
+        {/* Wordmark Agency Identity with subtle 3D highlight */}
+        <div className="px-5 py-3.5 border-b border-[#E7E5DE] flex items-center justify-between bg-gradient-to-b from-white to-[#FAF9F5]/60 shadow-[inset_0_1px_0_rgba(255,255,255,1)]">
           <div>
             <div className="text-sm font-semibold tracking-tight text-[#111210] font-sans">
               EstateCore
             </div>
             <div className="text-[11px] text-[#4B4D46] font-normal tracking-normal">
-              Agency Management
+              {t.agencyManagement}
             </div>
           </div>
-          <span className="text-[10px] uppercase font-medium text-[#4B4D46] bg-[#F2F0EB] px-1.5 py-0.5 rounded border border-[#E7E5DE]">
-            Internal
+          <span className="text-[10px] uppercase font-medium text-[#4B4D46] bg-[#F2F0EB] px-1.5 py-0.5 rounded border border-[#E7E5DE] depth-badge">
+            {t.internal}
           </span>
         </div>
 
+        {/* Language Selector Bar in Sidebar */}
+        <div className="px-3 py-2 border-b border-[#E7E5DE] bg-[#FAF9F5]/70">
+          <LanguageSwitcher compact={true} className="w-full justify-between" />
+        </div>
+
         {/* Navigation links */}
-        <div className="flex-1 px-3 py-3 space-y-0.5 overflow-y-auto">
+        <div className="flex-1 px-3 py-2.5 space-y-0.5 overflow-y-auto">
           {navigation.map((item) => {
             const active =
               item.href === "/dashboard"
@@ -188,13 +202,13 @@ export function AppShell({ children, user }: AppShellProps) {
             const Icon = item.icon;
             return (
               <Link
-                key={item.name}
+                key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center px-2.5 py-2 text-[13px] rounded transition-colors group",
+                  "flex items-center px-2.5 py-2 text-[13px] rounded transition-all duration-150 group",
                   active
-                    ? "bg-[#EDF2EC] text-[#2C4233] font-medium"
-                    : "text-[#4B4D46] hover:text-[#111210] hover:bg-[#FAF9F5]"
+                    ? "bg-[#EDF2EC] text-[#2C4233] font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_3px_rgba(44,66,51,0.08)] border border-[#D0DEC4]/70 translate-x-0.5"
+                    : "text-[#4B4D46] hover:text-[#111210] hover:bg-[#FAF9F5] hover:translate-x-0.5"
                 )}
               >
                 <Icon
@@ -203,29 +217,29 @@ export function AppShell({ children, user }: AppShellProps) {
                     active ? "text-[#2C4233] opacity-100" : "text-[#4B4D46] opacity-70 group-hover:opacity-100"
                   )}
                 />
-                <span>{item.name}</span>
+                <span className="truncate">{item.name}</span>
               </Link>
             );
           })}
         </div>
 
         {/* Staff / Owner Profile Area */}
-        <div className="p-3 border-t border-[#E7E5DE] bg-[#FAF9F5]">
+        <div className="p-3 border-t border-[#E7E5DE] bg-gradient-to-b from-[#FAF9F5] to-[#F5F3ED] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
           <div className="px-2 py-1.5">
             <div className="text-xs font-medium text-[#111210] truncate">{user.name}</div>
             <div className="text-[11px] text-[#4B4D46] truncate">
               {user.jobTitle || user.email}
             </div>
-            <div className="mt-1 flex items-center justify-between">
-              <span className="text-[10px] text-[#405B48] font-medium bg-[#EDF2EC] px-1.5 py-0.2 rounded border border-[#D0DEC4]">
-                {user.role === "OWNER" ? "Owner" : "Staff"}
+            <div className="mt-1.5 flex items-center justify-between">
+              <span className="text-[10px] text-[#405B48] font-medium bg-[#EDF2EC] px-1.5 py-0.5 rounded border border-[#D0DEC4] depth-badge">
+                {user.role === "OWNER" ? t.owner : t.staffRole}
               </span>
               <button
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="text-[11px] text-[#4B4D46] hover:text-[#A5423B] transition cursor-pointer"
+                className="text-[11px] text-[#4B4D46] hover:text-[#A5423B] transition cursor-pointer active:scale-95"
               >
-                {loggingOut ? "Exiting..." : "Log out"}
+                {loggingOut ? t.exiting : t.logOut}
               </button>
             </div>
           </div>
@@ -251,7 +265,7 @@ export function AppShell({ children, user }: AppShellProps) {
           )}
         >
           <LayoutDashboard className="w-4 h-4 mb-0.5" />
-          <span>Home</span>
+          <span className="truncate">{t.dashboard}</span>
         </Link>
         <Link
           href="/leads"
@@ -263,7 +277,7 @@ export function AppShell({ children, user }: AppShellProps) {
           )}
         >
           <Users className="w-4 h-4 mb-0.5" />
-          <span>Leads</span>
+          <span className="truncate">{t.salesFunnel}</span>
         </Link>
         <Link
           href="/calling"
@@ -275,7 +289,7 @@ export function AppShell({ children, user }: AppShellProps) {
           )}
         >
           <PhoneCall className="w-4 h-4 mb-0.5" />
-          <span>Calling</span>
+          <span className="truncate">{t.callingWorkspace}</span>
         </Link>
         <Link
           href="/tasks"
@@ -287,7 +301,7 @@ export function AppShell({ children, user }: AppShellProps) {
           )}
         >
           <CheckSquare className="w-4 h-4 mb-0.5" />
-          <span>Tasks</span>
+          <span className="truncate">{t.followUpsAndTasks}</span>
         </Link>
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -299,7 +313,7 @@ export function AppShell({ children, user }: AppShellProps) {
           )}
         >
           <Menu className="w-4 h-4 mb-0.5" />
-          <span>Menu</span>
+          <span>{t.navigationHeader}</span>
         </button>
       </nav>
     </div>

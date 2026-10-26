@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
+import { LanguageProvider } from "@/lib/LanguageContext";
 
 export const metadata = {
   title: "EstateCore - Real Estate Agency Management System",
@@ -21,8 +22,10 @@ export default async function DashboardLayout({
   }
 
   return (
-    <AppShell user={user}>
-      {children}
-    </AppShell>
+    <LanguageProvider>
+      <AppShell user={user}>
+        {children}
+      </AppShell>
+    </LanguageProvider>
   );
 }
