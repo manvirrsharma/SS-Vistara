@@ -92,18 +92,24 @@ DATABASE_URL="postgresql://realestate_user:StrongSecretPassword2026!@localhost:5
    ```
    Paste the following:
    ```env
-   # PostgreSQL Connection
-   DATABASE_URL="postgresql://realestate_user:StrongSecretPassword2026!@localhost:5432/realestate_db?schema=public"
+   # Database URL
+   DATABASE_URL="postgresql://postgres:postgres@localhost:5432/estatecore_db?schema=public"
 
-   # 32+ character JWT Signing Secret
+   # Session JWT Secret
    JWT_SECRET="estatecore-production-secure-jwt-secret-key-32chars-2026"
 
-   # Document upload storage path
+   # Private Upload Directory for Documents
    UPLOAD_DIR="/www/wwwroot/estatecore.manvirr.org/storage/uploads"
 
-   # Server port
-   PORT=3000
-   NODE_ENV="production"
+   # Server Port
+   PORT=3018
+   NODE_ENV=production
+
+   # LiveKit WebRTC Cloud Credentials
+   LIVEKIT_URL="https://livekit.stratocope.com"
+   LIVEKIT_API_KEY="API43f5ce090c3931e7"
+   LIVEKIT_API_SECRET="2112c7e3e3d67f7cf70c1de48fd390fb0b8c36915bb825ce"
+   NEXT_PUBLIC_LIVEKIT_URL="https://livekit.stratocope.com"
    ```
 
 5. Create upload and storage directories with proper permissions:
@@ -145,18 +151,18 @@ npm run build
 In `/www/wwwroot/estatecore.manvirr.org`:
 
 ```bash
-# Start Next.js with PM2 on port 3000
-pm2 start npm --name "estatecore" -- start -- -p 3000
+# Start Next.js with PM2 on port 3018 (matching your PORT in .env)
+/www/server/nodejs/v20.20.2/bin/pm2 start npm --name "estatecore" -- start -- -p 3018
 
 # Save PM2 process list to start automatically on system reboot
-pm2 save
-pm2 startup
+/www/server/nodejs/v20.20.2/bin/pm2 save
+/www/server/nodejs/v20.20.2/bin/pm2 startup
 ```
 
 To monitor or check logs anytime:
 ```bash
-pm2 status
-pm2 logs estatecore
+/www/server/nodejs/v20.20.2/bin/pm2 status
+/www/server/nodejs/v20.20.2/bin/pm2 logs estatecore
 ```
 
 ---
@@ -175,7 +181,7 @@ pm2 logs estatecore
 1. In the website list, click on `estatecore.manvirr.org` > **Reverse proxy** tab.
 2. Click **Add reverse proxy**:
    - **Proxy name**: `nextjs_proxy`
-   - **Target URL**: `http://127.0.0.1:3000`
+   - **Target URL**: `http://127.0.0.1:3018`
    - **Sent Domain**: `$host`
 3. Click **Save**.
 
@@ -196,9 +202,9 @@ server {
     # Allow agency documents (floor plans, agreements, deeds) up to 50MB
     client_max_body_size 50m;
 
-    # Proxy all traffic to the Next.js process
+    # Proxy all traffic to the Next.js process running on port 3018
     location / {
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:3018;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection 'upgrade';
@@ -213,7 +219,7 @@ server {
 
     # Cache static Next.js assets
     location /_next/static/ {
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:3018;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         expires 365d;
@@ -245,7 +251,7 @@ git pull
 npm install
 npx prisma db push
 npm run build
-pm2 restart estatecore
+/www/server/nodejs/v20.20.2/bin/pm2 restart estatecore
 ```
 
 ---
@@ -254,7 +260,7 @@ pm2 restart estatecore
 
 | Issue | Cause | Solution |
 | :--- | :--- | :--- |
-| **502 Bad Gateway** | Next.js server not running on port 3000 | Run `pm2 status` and `pm2 logs estatecore`. Ensure `npm run build` succeeded. |
-| **Database connection error** | PostgreSQL credentials or port mismatch | Verify credentials in `/www/wwwroot/estatecore.manvirr.org/.env` by connecting with `psql -U realestate_user -d realestate_db`. |
+| **502 Bad Gateway** | Next.js server not running on port 3018 | Run `/www/server/nodejs/v20.20.2/bin/pm2 status` and `pm2 logs estatecore`. Ensure `npm run build` succeeded. |
+| **Database connection error** | PostgreSQL credentials or port mismatch | Verify credentials in `/www/wwwroot/estatecore.manvirr.org/.env` by connecting with `psql -U postgres -d estatecore_db`. |
 | **413 Request Entity Too Large** | Nginx default 1MB upload limit exceeded | Ensure `client_max_body_size 50m;` is added inside the Nginx `server { ... }` block and reload Nginx. |
 | **Permission Denied on Document Uploads** | Node cannot write to `./storage/uploads` | Run `chown -R www:www storage` and `chmod -R 775 storage`. |
