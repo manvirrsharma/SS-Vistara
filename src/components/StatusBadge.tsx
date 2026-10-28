@@ -9,7 +9,7 @@ interface BadgeProps {
 export function StatusBadge({ status, className }: BadgeProps) {
   const normalized = status.toUpperCase().replace(/\s+/g, "_");
 
-  let styles = "bg-[#F2F0EB] text-[#4B4D46] border-[#E7E5DE]";
+  let styles = "bg-slate-100 text-slate-700 border-slate-200";
 
   switch (normalized) {
     case "AVAILABLE":
@@ -19,7 +19,7 @@ export function StatusBadge({ status, className }: BadgeProps) {
     case "COMPLETED":
     case "CONVERTED":
     case "QUALIFIED":
-      styles = "bg-[#EDF2EC] text-[#2C4233] border-[#D0DEC4]";
+      styles = "bg-emerald-50 text-emerald-700 border-emerald-200/80 font-medium";
       break;
 
     case "NEGOTIATION":
@@ -31,18 +31,18 @@ export function StatusBadge({ status, className }: BadgeProps) {
     case "IN_PROGRESS":
     case "PENDING":
     case "ON_HOLD":
-      styles = "bg-[#F9F4EB] text-[#86591C] border-[#E8D9BD]";
+      styles = "bg-amber-50 text-amber-700 border-amber-200/80 font-medium";
       break;
 
     case "BOOKED":
     case "NEW":
     case "NEW_LEAD":
     case "CONTACTED":
-      styles = "bg-[#EDF3F8] text-[#36516F] border-[#C8D9E8]";
+      styles = "bg-blue-50 text-blue-700 border-blue-200/80 font-medium";
       break;
 
     case "SOLD":
-      styles = "bg-[#F4F3F0] text-[#111210] border-[#DDD9CE] font-semibold";
+      styles = "bg-purple-50 text-purple-700 border-purple-200/80 font-semibold";
       break;
 
     case "OVERDUE":
@@ -53,11 +53,11 @@ export function StatusBadge({ status, className }: BadgeProps) {
     case "LOST":
     case "CLOSED_LOST":
     case "NO_SHOW":
-      styles = "bg-[#FBF1F0] text-[#933730] border-[#EFC5C2]";
+      styles = "bg-rose-50 text-rose-700 border-rose-200/80 font-medium";
       break;
 
     default:
-      styles = "bg-[#F4F3F0] text-[#3A3C36] border-[#E4E2DA]";
+      styles = "bg-slate-100 text-slate-600 border-slate-200 font-medium";
   }
 
   const label = status.replace(/_/g, " ").toLowerCase();

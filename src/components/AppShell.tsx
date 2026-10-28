@@ -80,24 +80,27 @@ export function AppShell({ children, user }: AppShellProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] text-[#111210] flex flex-col md:flex-row antialiased font-sans">
+    <div className="min-h-screen bg-[#F4F6F9] text-[#0F172A] flex flex-col md:flex-row antialiased font-sans">
       {/* Mobile Top Header */}
-      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-white/95 backdrop-blur border-b border-[#E7E5DE] sticky top-0 z-40">
+      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-[#0F172A] text-white border-b border-slate-800 sticky top-0 z-40">
         <div className="flex items-center space-x-2">
-          <span className="font-serif text-base font-semibold tracking-tight text-[#111210]">
-            EstateCore
-          </span>
-          <span className="text-[10px] text-[#405B48] font-medium bg-[#EDF2EC] px-1.5 py-0.5 rounded border border-[#D0DEC4]">
-            {user.role === "OWNER" ? t.owner : t.staffRole}
-          </span>
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 via-indigo-500 to-fuchsia-500 flex items-center justify-center text-white shadow-md">
+            <span className="font-bold text-xs tracking-tighter">EC</span>
+          </div>
+          <div>
+            <span className="font-semibold text-sm tracking-tight text-white block leading-tight">
+              EstateCore
+            </span>
+            <span className="text-[10px] text-slate-400 block leading-none">
+              Agency CRM
+            </span>
+          </div>
         </div>
         <div className="flex items-center gap-1.5">
-          {/* Mobile Language Switcher */}
           <LanguageSwitcher compact={true} />
-
           <Link
             href="/leads/new"
-            className="p-1.5 text-[#405B48] hover:bg-[#EDF2EC] rounded border border-[#D0DEC4] bg-white transition text-xs flex items-center"
+            className="p-1.5 text-white hover:bg-slate-800 rounded border border-slate-700 bg-slate-850 transition text-xs flex items-center"
             title={t.quickCaptureLead}
           >
             <PhoneCall className="w-4 h-4" />
@@ -105,7 +108,7 @@ export function AppShell({ children, user }: AppShellProps) {
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             aria-label="Toggle mobile navigation menu"
-            className="p-1.5 text-[#4B4D46] hover:text-[#111210] rounded border border-[#E7E5DE] bg-[#FAF9F5] active:scale-95 transition"
+            className="p-1.5 text-slate-300 hover:text-white rounded border border-slate-700 bg-slate-800 active:scale-95 transition"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -114,12 +117,12 @@ export function AppShell({ children, user }: AppShellProps) {
 
       {/* Mobile Drawer Backdrop & Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 top-[49px] z-50 bg-black/30 backdrop-blur-[2px] flex flex-col justify-end">
-          <div className="bg-white flex flex-col max-h-[calc(100vh-49px)] w-full overflow-hidden shadow-2xl border-t border-[#E7E5DE]">
+        <div className="md:hidden fixed inset-0 top-[49px] z-50 bg-black/60 backdrop-blur-[2px] flex flex-col justify-end">
+          <div className="bg-[#0B1329] text-white flex flex-col max-h-[calc(100vh-49px)] w-full overflow-hidden shadow-2xl border-t border-slate-800">
             {/* Scrollable Nav Grid */}
             <div className="p-4 overflow-y-auto flex-1">
-              <div className="flex items-center justify-between mb-2 px-1">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#63655D]">
+              <div className="flex items-center justify-between mb-3 px-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   {t.navigationHeader}
                 </span>
                 <LanguageSwitcher compact={true} />
@@ -137,13 +140,13 @@ export function AppShell({ children, user }: AppShellProps) {
                       href={item.href}
                       onClick={() => setMobileMenuOpen(false)}
                       className={cn(
-                        "flex items-center px-3 py-2.5 text-xs font-medium rounded border transition-colors",
+                        "flex items-center px-3 py-2.5 text-xs font-medium rounded-lg transition-colors",
                         active
-                          ? "bg-[#EDF2EC] text-[#2C4233] border-[#D0DEC4] font-semibold"
-                          : "text-[#4B4D46] hover:text-[#111210] bg-[#FAF9F5] border-[#E7E5DE]"
+                          ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-md"
+                          : "text-slate-300 hover:text-white hover:bg-slate-800/80 bg-slate-900/60 border border-slate-800/80"
                       )}
                     >
-                      <Icon className="w-4 h-4 mr-2 opacity-70 flex-shrink-0" />
+                      <Icon className="w-4 h-4 mr-2 opacity-80 flex-shrink-0" />
                       <span className="truncate">{item.name}</span>
                     </Link>
                   );
@@ -152,15 +155,20 @@ export function AppShell({ children, user }: AppShellProps) {
             </div>
 
             {/* User profile & actions */}
-            <div className="p-4 border-t border-[#E7E5DE] bg-[#FAF9F5] flex items-center justify-between">
-              <div className="min-w-0 pr-2">
-                <div className="text-xs font-medium text-[#111210] truncate">{user.name}</div>
-                <div className="text-[11px] text-[#63655D] truncate">{user.email}</div>
+            <div className="p-4 border-t border-slate-800 bg-[#070D1E] flex items-center justify-between">
+              <div className="flex items-center space-x-2.5 min-w-0 pr-2">
+                <div className="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-400 font-semibold text-xs flex items-center justify-center border border-indigo-500/30">
+                  {user.name.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-medium text-white truncate">{user.name}</div>
+                  <div className="text-[11px] text-slate-400 truncate">{user.email}</div>
+                </div>
               </div>
               <button
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="inline-flex items-center px-3 py-1.5 text-xs text-[#A5423B] bg-white border border-[#EFC5C2] rounded hover:bg-[#FBF1F0] transition flex-shrink-0 font-medium cursor-pointer"
+                className="inline-flex items-center px-3 py-1.5 text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-md hover:bg-rose-500/20 transition flex-shrink-0 font-medium cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5 mr-1" />
                 {loggingOut ? t.exiting : t.signOut}
@@ -170,30 +178,36 @@ export function AppShell({ children, user }: AppShellProps) {
         </div>
       )}
 
-      {/* Desktop Left Sidebar (Compact, 230px, restrained with 3D elevation) */}
-      <aside className="hidden md:flex flex-col w-[230px] bg-white border-r border-[#E7E5DE] flex-shrink-0 min-h-screen sticky top-0 h-screen depth-sidebar z-20">
-        {/* Wordmark Agency Identity with subtle 3D highlight */}
-        <div className="px-5 py-3.5 border-b border-[#E7E5DE] flex items-center justify-between bg-gradient-to-b from-white to-[#FAF9F5]/60 shadow-[inset_0_1px_0_rgba(255,255,255,1)]">
-          <div>
-            <div className="text-sm font-semibold tracking-tight text-[#111210] font-sans">
-              EstateCore
+      {/* Desktop Left Sidebar (Modern Dark Navy Theme matching screenshot) */}
+      <aside className="hidden md:flex flex-col w-[240px] bg-[#0B1329] text-white flex-shrink-0 min-h-screen sticky top-0 h-screen shadow-2xl z-20 border-r border-slate-800/80">
+        {/* Brand Header with vibrant gradient accent (matches purple-cyan glow in reference) */}
+        <div className="p-4 bg-gradient-to-r from-[#1E1B4B] via-[#0F172A] to-[#0284C7]/20 border-b border-slate-800/80 flex items-center justify-between relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-fuchsia-500/10 rounded-full blur-xl pointer-events-none" />
+          <div className="flex items-center space-x-2.5 z-10">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 via-indigo-500 to-fuchsia-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30 ring-1 ring-white/20">
+              <span className="font-bold text-xs tracking-tighter">EC</span>
             </div>
-            <div className="text-[11px] text-[#4B4D46] font-normal tracking-normal">
-              {t.agencyManagement}
+            <div>
+              <div className="text-sm font-bold tracking-tight text-white font-sans flex items-center gap-1.5">
+                EstateCore
+              </div>
+              <div className="text-[10px] text-slate-400 font-normal">
+                Property ERP & CRM
+              </div>
             </div>
           </div>
-          <span className="text-[10px] uppercase font-medium text-[#4B4D46] bg-[#F2F0EB] px-1.5 py-0.5 rounded border border-[#E7E5DE] depth-badge">
-            {t.internal}
+          <span className="text-[9px] uppercase tracking-wider font-semibold text-cyan-300 bg-cyan-950/80 px-2 py-0.5 rounded-full border border-cyan-500/30 z-10">
+            {user.role === "OWNER" ? t.owner : t.staffRole}
           </span>
         </div>
 
-        {/* Language Selector Bar in Sidebar */}
-        <div className="px-3 py-2 border-b border-[#E7E5DE] bg-[#FAF9F5]/70">
-          <LanguageSwitcher compact={true} className="w-full justify-between" />
+        {/* Language Selector in Sidebar */}
+        <div className="px-3 py-2 border-b border-slate-800/60 bg-slate-900/40">
+          <LanguageSwitcher compact={true} className="w-full justify-between text-slate-300" />
         </div>
 
         {/* Navigation links */}
-        <div className="flex-1 px-3 py-2.5 space-y-0.5 overflow-y-auto">
+        <div className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
           {navigation.map((item) => {
             const active =
               item.href === "/dashboard"
@@ -205,16 +219,16 @@ export function AppShell({ children, user }: AppShellProps) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center px-2.5 py-2 text-[13px] rounded transition-all duration-150 group",
+                  "flex items-center px-3 py-2.5 text-[13px] rounded-lg transition-all duration-150 group font-medium",
                   active
-                    ? "bg-[#EDF2EC] text-[#2C4233] font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_1px_3px_rgba(44,66,51,0.08)] border border-[#D0DEC4]/70 translate-x-0.5"
-                    : "text-[#4B4D46] hover:text-[#111210] hover:bg-[#FAF9F5] hover:translate-x-0.5"
+                    ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg shadow-blue-600/30"
+                    : "text-slate-400 hover:text-white hover:bg-slate-800/70"
                 )}
               >
                 <Icon
                   className={cn(
-                    "w-4 h-4 mr-2.5 flex-shrink-0 transition-opacity",
-                    active ? "text-[#2C4233] opacity-100" : "text-[#4B4D46] opacity-70 group-hover:opacity-100"
+                    "w-4 h-4 mr-3 flex-shrink-0 transition-transform group-hover:scale-110",
+                    active ? "text-white" : "text-slate-400 group-hover:text-slate-200"
                   )}
                 />
                 <span className="truncate">{item.name}</span>
@@ -224,44 +238,51 @@ export function AppShell({ children, user }: AppShellProps) {
         </div>
 
         {/* Staff / Owner Profile Area */}
-        <div className="p-3 border-t border-[#E7E5DE] bg-gradient-to-b from-[#FAF9F5] to-[#F5F3ED] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]">
-          <div className="px-2 py-1.5">
-            <div className="text-xs font-medium text-[#111210] truncate">{user.name}</div>
-            <div className="text-[11px] text-[#4B4D46] truncate">
-              {user.jobTitle || user.email}
+        <div className="p-3 border-t border-slate-800/80 bg-[#070D1E]">
+          <div className="flex items-center space-x-2.5 px-2 py-1.5">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-md">
+              {user.name.charAt(0).toUpperCase()}
             </div>
-            <div className="mt-1.5 flex items-center justify-between">
-              <span className="text-[10px] text-[#405B48] font-medium bg-[#EDF2EC] px-1.5 py-0.5 rounded border border-[#D0DEC4] depth-badge">
-                {user.role === "OWNER" ? t.owner : t.staffRole}
-              </span>
-              <button
-                onClick={handleLogout}
-                disabled={loggingOut}
-                className="text-[11px] text-[#4B4D46] hover:text-[#A5423B] transition cursor-pointer active:scale-95"
-              >
-                {loggingOut ? t.exiting : t.logOut}
-              </button>
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-semibold text-white truncate">{user.name}</div>
+              <div className="text-[11px] text-slate-400 truncate">
+                {user.jobTitle || user.email}
+              </div>
             </div>
+          </div>
+          <div className="mt-2 pt-2 border-t border-slate-800/60 flex items-center justify-between px-2">
+            <span className="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              Online
+            </span>
+            <button
+              onClick={handleLogout}
+              disabled={loggingOut}
+              className="text-[11px] text-slate-400 hover:text-rose-400 transition flex items-center gap-1 cursor-pointer"
+            >
+              <LogOut className="w-3 h-3" />
+              {loggingOut ? t.exiting : t.logOut}
+            </button>
           </div>
         </div>
       </aside>
 
       {/* Main Content Workspace */}
-      <main className="flex-1 flex flex-col min-h-screen bg-[#F7F6F2] overflow-x-hidden pb-16 md:pb-0">
-        <div className="p-3.5 sm:p-6 lg:p-8 max-w-[1300px] w-full mx-auto flex-1">
+      <main className="flex-1 flex flex-col min-h-screen bg-[#F4F6F9] overflow-x-hidden pb-16 md:pb-0">
+        <div className="p-4 sm:p-7 lg:p-9 max-w-[1400px] w-full mx-auto flex-1">
           {children}
         </div>
       </main>
 
       {/* Mobile Bottom Quick-Action Bar */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-[#E7E5DE] grid grid-cols-5 text-center py-1.5 px-1 shadow-sm">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0B1329] border-t border-slate-800 grid grid-cols-5 text-center py-1.5 px-1 shadow-lg text-slate-400">
         <Link
           href="/dashboard"
           className={cn(
             "flex flex-col items-center justify-center py-1 rounded transition-colors text-[10px]",
             pathname === "/dashboard"
-              ? "text-[#405B48] font-semibold"
-              : "text-[#63655D] hover:text-[#111210]"
+              ? "text-blue-400 font-semibold"
+              : "hover:text-white"
           )}
         >
           <LayoutDashboard className="w-4 h-4 mb-0.5" />
@@ -272,8 +293,8 @@ export function AppShell({ children, user }: AppShellProps) {
           className={cn(
             "flex flex-col items-center justify-center py-1 rounded transition-colors text-[10px]",
             pathname.startsWith("/leads")
-              ? "text-[#405B48] font-semibold"
-              : "text-[#63655D] hover:text-[#111210]"
+              ? "text-blue-400 font-semibold"
+              : "hover:text-white"
           )}
         >
           <Users className="w-4 h-4 mb-0.5" />
@@ -284,8 +305,8 @@ export function AppShell({ children, user }: AppShellProps) {
           className={cn(
             "flex flex-col items-center justify-center py-1 rounded transition-colors text-[10px]",
             pathname.startsWith("/calling")
-              ? "text-[#405B48] font-semibold"
-              : "text-[#63655D] hover:text-[#111210]"
+              ? "text-blue-400 font-semibold"
+              : "hover:text-white"
           )}
         >
           <PhoneCall className="w-4 h-4 mb-0.5" />
@@ -296,8 +317,8 @@ export function AppShell({ children, user }: AppShellProps) {
           className={cn(
             "flex flex-col items-center justify-center py-1 rounded transition-colors text-[10px]",
             pathname.startsWith("/tasks")
-              ? "text-[#405B48] font-semibold"
-              : "text-[#63655D] hover:text-[#111210]"
+              ? "text-blue-400 font-semibold"
+              : "hover:text-white"
           )}
         >
           <CheckSquare className="w-4 h-4 mb-0.5" />
@@ -308,8 +329,8 @@ export function AppShell({ children, user }: AppShellProps) {
           className={cn(
             "flex flex-col items-center justify-center py-1 rounded transition-colors text-[10px] cursor-pointer",
             mobileMenuOpen
-              ? "text-[#405B48] font-semibold"
-              : "text-[#63655D] hover:text-[#111210]"
+              ? "text-blue-400 font-semibold"
+              : "hover:text-white"
           )}
         >
           <Menu className="w-4 h-4 mb-0.5" />
