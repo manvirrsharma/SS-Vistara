@@ -116,8 +116,15 @@ export function AppShell({ children, user }: AppShellProps) {
 
       {/* Mobile Drawer Backdrop & Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 top-[49px] z-50 bg-black/60 backdrop-blur-[2px] flex flex-col justify-end">
-          <div className="bg-[#0B1329] text-white flex flex-col max-h-[calc(100vh-49px)] w-full overflow-hidden shadow-2xl border-t border-slate-800">
+        <div
+          className="md:hidden fixed inset-0 top-[49px] z-50 bg-black/60 backdrop-blur-[2px] flex flex-col justify-end"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setMobileMenuOpen(false);
+            }
+          }}
+        >
+          <div className="bg-[#0B1329] text-white flex flex-col max-h-[calc(100vh-49px)] w-full border-t border-slate-800">
             {/* Scrollable Nav Grid */}
             <div className="p-4 overflow-y-auto flex-1">
               <div className="flex items-center justify-between mb-3 px-1">

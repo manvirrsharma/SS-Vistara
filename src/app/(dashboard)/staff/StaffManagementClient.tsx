@@ -6,6 +6,7 @@ import Link from "next/link";
 import { formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Plus } from "lucide-react";
+import { Modal } from "@/components/Modal";
 
 export function StaffManagementClient({ staffMembers }: { staffMembers: any[] }) {
   const router = useRouter();
@@ -158,8 +159,8 @@ export function StaffManagementClient({ staffMembers }: { staffMembers: any[] })
 
       {/* Add Staff Account Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E7E5DE] rounded max-w-md w-full p-5 space-y-4">
+        <Modal isOpen={showModal} onClose={() => setShowModal(false)} maxWidth="max-w-md">
+          <div className="p-5 space-y-4">
             <h3 className="text-sm font-medium text-[#111210]">Add Staff Member</h3>
 
             <form onSubmit={handleCreateStaff} className="space-y-3 text-xs">
@@ -258,7 +259,7 @@ export function StaffManagementClient({ staffMembers }: { staffMembers: any[] })
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

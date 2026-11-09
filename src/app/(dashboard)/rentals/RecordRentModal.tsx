@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Receipt } from "lucide-react";
+import { Modal } from "@/components/Modal";
 
 interface RecordRentModalProps {
   agreements: any[];
@@ -135,8 +136,8 @@ export function RecordRentModal({
 
       {/* Record Rent Collection Modal */}
       {openPaymentModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E7E5DE] rounded max-w-md w-full p-5 space-y-4">
+        <Modal isOpen={openPaymentModal} onClose={() => setOpenPaymentModal(false)} maxWidth="max-w-md">
+          <div className="p-5 space-y-4">
             <h3 className="text-sm font-medium text-[#111210]">
               Record Rent Payment ({currentMonth}/{currentYear})
             </h3>
@@ -234,13 +235,13 @@ export function RecordRentModal({
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* New Agreement Modal */}
       {openAgreementModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E7E5DE] rounded max-w-lg w-full p-5 space-y-4">
+        <Modal isOpen={openAgreementModal} onClose={() => setOpenAgreementModal(false)} maxWidth="max-w-lg">
+          <div className="p-5 space-y-4">
             <h3 className="text-sm font-medium text-[#111210]">
               Register New Rental Lease Agreement
             </h3>
@@ -378,7 +379,7 @@ export function RecordRentModal({
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

@@ -270,7 +270,14 @@ export function LiveKitCallModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          handleDisconnect();
+        }
+      }}
+    >
       <div className="w-full max-w-md bg-white border border-[#E7E5DE] rounded-xl depth-card overflow-hidden shadow-2xl">
         {/* Header Strip with Internet Call Indicator and Close Button */}
         <div className="px-5 py-3.5 bg-gradient-to-b from-white to-[#FAF9F5] border-b border-[#E7E5DE] flex items-center justify-between">

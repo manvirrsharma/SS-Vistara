@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/utils";
 import { StatusBadge, PageHeader } from "@/components/StatusBadge";
 import { Calendar, Plus, User, MapPin, CheckCircle, XCircle, AlertCircle, Clock } from "lucide-react";
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 
 interface SiteVisitsClientProps {
   initialVisits: any[];
@@ -272,8 +273,8 @@ export function SiteVisitsClient({
 
       {/* Record Outcome Modal */}
       {selectedVisit && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E7E5DE] rounded max-w-md w-full p-5 space-y-4">
+        <Modal isOpen={Boolean(selectedVisit)} onClose={() => setSelectedVisit(null)} maxWidth="max-w-md">
+          <div className="p-5 space-y-4">
             <h3 className="text-sm font-medium text-[#111210]">
               Record Site Visit Outcome
             </h3>
@@ -354,7 +355,7 @@ export function SiteVisitsClient({
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

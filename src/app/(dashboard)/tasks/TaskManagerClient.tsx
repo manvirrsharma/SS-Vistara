@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Plus, Check, Clock, Building, User } from "lucide-react";
+import { Modal } from "@/components/Modal";
 
 export function TaskManagerClient({
   tasks,
@@ -230,8 +231,8 @@ export function TaskManagerClient({
 
       {/* New Task Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E7E5DE] rounded max-w-lg w-full p-5 space-y-4">
+        <Modal isOpen={showModal} onClose={() => setShowModal(false)} maxWidth="max-w-lg">
+          <div className="p-5 space-y-4">
             <h3 className="text-sm font-medium text-[#111210]">
               Create Agency Action Item / Task
             </h3>
@@ -359,7 +360,7 @@ export function TaskManagerClient({
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

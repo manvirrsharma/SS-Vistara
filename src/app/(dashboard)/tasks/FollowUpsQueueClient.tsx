@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Plus, Check, Clock, Calendar, User, Phone, CheckCircle, AlertCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
+import { Modal } from "@/components/Modal";
 
 export function FollowUpsQueueClient({
   followUps,
@@ -230,8 +231,8 @@ export function FollowUpsQueueClient({
 
       {/* Completion Modal */}
       {selectedFollowUp && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[1px]">
-          <div className="bg-white rounded border border-[#E7E5DE] p-6 max-w-md w-full text-xs shadow-lg space-y-4">
+        <Modal isOpen={Boolean(selectedFollowUp)} onClose={() => setSelectedFollowUp(null)} maxWidth="max-w-md">
+          <div className="p-6 text-xs space-y-4">
             <h3 className="text-sm font-medium text-[#111210]">
               Complete Follow-up: {selectedFollowUp.description}
             </h3>
@@ -326,7 +327,7 @@ export function FollowUpsQueueClient({
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );
