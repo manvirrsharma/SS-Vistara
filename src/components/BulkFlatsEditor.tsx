@@ -15,6 +15,9 @@ import {
   X,
   Search,
   Filter,
+  LayoutGrid,
+  List,
+  ChevronDown,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
@@ -50,6 +53,9 @@ export function BulkFlatsEditor({
   const [loading, setLoading] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // View mode: grid vs table
+  const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
 
   // Filters inside editor
   const [filterFloor, setFilterFloor] = useState<string>("ALL");
@@ -396,9 +402,38 @@ export function BulkFlatsEditor({
           </select>
         </div>
 
-        {/* Floor Quick-Select Pills */}
-        <div className="flex items-center gap-1 overflow-x-auto py-0.5">
-          <span className="text-[11px] text-slate-400 font-medium mr-1">Select Floor:</span>
+        {/* View Toggle & Floor Quick-Select Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto py-0.5">
+          <div className="flex items-center p-0.5 bg-slate-200/80 rounded-lg border border-slate-300/70">
+            <button
+              type="button"
+              onClick={() => setViewMode("grid")}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition ${
+                viewMode === "grid"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+              title="Interactive Card Grid View"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Grid View</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition ${
+                viewMode === "table"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+              title="Detailed Table View"
+            >
+              <List className="w-3.5 h-3.5" />
+              <span>Table View</span>
+            </button>
+          </div>
+
+          <span className="text-[11px] text-slate-400 font-medium ml-1 mr-0.5 hidden sm:inline">Floor:</span>
           {uniqueFloors.map((fl: any) => (
             <button
               key={fl}
@@ -412,184 +447,374 @@ export function BulkFlatsEditor({
         </div>
       </div>
 
-      {/* Spreadsheet Style Table */}
-      <div className="overflow-x-auto max-h-[580px] overflow-y-auto">
-        <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-slate-100 text-slate-600 font-semibold sticky top-0 z-10 border-b border-slate-200 shadow-sm">
-            <tr>
-              <th className="py-2.5 px-3 w-10 text-center">
-                <button
-                  type="button"
-                  onClick={toggleSelectAll}
-                  className="text-slate-500 hover:text-slate-800"
-                >
-                  {selectedIds.size > 0 && selectedIds.size === displayedFlats.length ? (
-                    <CheckSquare className="w-4 h-4 text-blue-600" />
-                  ) : (
-                    <Square className="w-4 h-4" />
-                  )}
-                </button>
-              </th>
-              <th className="py-2.5 px-3 font-semibold">Flat / Unit No.</th>
-              <th className="py-2.5 px-3 font-semibold text-center w-24">Floor</th>
-              <th className="py-2.5 px-3 font-semibold">Area (sq ft)</th>
-              <th className="py-2.5 px-3 font-semibold">Asking Price (₹)</th>
-              <th className="py-2.5 px-3 font-semibold text-center w-36">Status</th>
-              <th className="py-2.5 px-3 text-right font-semibold">State</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {displayedFlats.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="py-12 text-center text-xs text-slate-400">
-                  No flats match the current filters.
-                </td>
-              </tr>
-            ) : (
-              displayedFlats.map((flat) => {
-                const isSelected = selectedIds.has(flat.id);
-                const isModified = modifiedIds.has(flat.id);
+      {/* View Content: Clean Grid Style or Spreadsheet Table */}
+      {viewMode === "grid" ? (
+        <div className="p-4 sm:p-5 bg-slate-50/60 max-h-[620px] overflow-y-auto space-y-5">
+          {displayedFlats.length === 0 ? (
+            <div className="py-16 text-center text-xs text-slate-400 bg-white rounded-xl border border-slate-200">
+              No flats match the current filters.
+            </div>
+          ) : (
+            (() => {
+              // Group flats by floor for an organized architectural layout
+              const floorsInDisplay = Array.from(
+                new Set(displayedFlats.map((f) => f.floorNumber ?? 0))
+              ).sort((a, b) => a - b);
 
+              return floorsInDisplay.map((floorNum) => {
+                const floorFlats = displayedFlats.filter(
+                  (f) => (f.floorNumber ?? 0) === floorNum
+                );
                 return (
-                  <tr
-                    key={flat.id}
-                    className={`transition-colors ${
-                      isSelected
-                        ? "bg-blue-50/70"
-                        : isModified
-                        ? "bg-amber-50/60"
-                        : "hover:bg-slate-50/80"
-                    }`}
-                  >
-                    {/* Checkbox */}
-                    <td className="py-2 px-3 text-center">
+                  <div key={floorNum} className="space-y-2.5">
+                    {/* Floor Header Bar */}
+                    <div className="flex items-center justify-between px-1">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-blue-600" />
+                        <h4 className="text-xs font-bold text-slate-900 tracking-tight">
+                          {floorNum === 0 ? "Ground Floor" : `Floor ${floorNum}`}
+                        </h4>
+                        <span className="text-[10px] font-semibold text-slate-500 bg-slate-200/80 px-2 py-0.5 rounded-full">
+                          {floorFlats.length} {floorFlats.length === 1 ? "unit" : "units"}
+                        </span>
+                      </div>
+
                       <button
                         type="button"
-                        onClick={() => toggleSelectOne(flat.id)}
-                        className="text-slate-400 hover:text-slate-800"
+                        onClick={() => selectFloorFlats(floorNum)}
+                        className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 transition"
                       >
-                        {isSelected ? (
-                          <CheckSquare className="w-4 h-4 text-blue-600" />
-                        ) : (
-                          <Square className="w-4 h-4" />
-                        )}
+                        Select All Floor {floorNum}
                       </button>
-                    </td>
+                    </div>
 
-                    {/* Unit Number */}
-                    <td className="py-2 px-3">
-                      <input
-                        type="text"
-                        disabled={!canEdit}
-                        value={flat.unitNumber || ""}
-                        onChange={(e) => handleFieldChange(flat.id, "unitNumber", e.target.value)}
-                        placeholder="e.g. 101"
-                        className="w-28 bg-white border border-slate-200 rounded px-2 py-1 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-500"
-                      />
-                    </td>
+                    {/* Clean Unit Cards Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                      {floorFlats.map((flat) => {
+                        const isSelected = selectedIds.has(flat.id);
+                        const isModified = modifiedIds.has(flat.id);
 
-                    {/* Floor Number */}
-                    <td className="py-2 px-3 text-center">
-                      <input
-                        type="number"
-                        disabled={!canEdit}
-                        value={flat.floorNumber !== null ? flat.floorNumber : ""}
-                        onChange={(e) =>
-                          handleFieldChange(
-                            flat.id,
-                            "floorNumber",
-                            e.target.value !== "" ? parseInt(e.target.value, 10) : null
-                          )
-                        }
-                        className="w-16 bg-white border border-slate-200 rounded px-2 py-1 text-xs font-mono text-center font-semibold text-slate-800 focus:outline-none focus:border-blue-500"
-                      />
-                    </td>
+                        return (
+                          <div
+                            key={flat.id}
+                            className={`relative rounded-xl border transition-all p-3.5 flex flex-col justify-between space-y-3 ${
+                              isSelected
+                                ? "bg-blue-50/90 border-blue-400 shadow-sm ring-1 ring-blue-400/40"
+                                : isModified
+                                ? "bg-amber-50/70 border-amber-300 shadow-xs"
+                                : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-xs"
+                            }`}
+                          >
+                            {/* Card Top: Unit Number & Checkbox & Status */}
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleSelectOne(flat.id)}
+                                  className="text-slate-400 hover:text-slate-800 transition flex-shrink-0 cursor-pointer"
+                                >
+                                  {isSelected ? (
+                                    <CheckSquare className="w-4 h-4 text-blue-600" />
+                                  ) : (
+                                    <Square className="w-4 h-4" />
+                                  )}
+                                </button>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-xs text-slate-400 font-medium">Unit</span>
+                                    <input
+                                      type="text"
+                                      disabled={!canEdit}
+                                      value={flat.unitNumber || ""}
+                                      onChange={(e) =>
+                                        handleFieldChange(flat.id, "unitNumber", e.target.value)
+                                      }
+                                      placeholder="Unit"
+                                      className="w-16 bg-white border border-slate-200 rounded px-1.5 py-0.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-500"
+                                    />
+                                  </div>
+                                </div>
+                              </div>
 
-                    {/* Area */}
-                    <td className="py-2 px-3">
-                      <div className="flex items-center gap-1">
-                        <input
-                          type="number"
-                          disabled={!canEdit}
-                          value={flat.area !== null ? flat.area : ""}
-                          onChange={(e) =>
-                            handleFieldChange(
-                              flat.id,
-                              "area",
-                              e.target.value !== "" ? parseFloat(e.target.value) : null
-                            )
-                          }
-                          placeholder="850"
-                          className="w-24 bg-white border border-slate-200 rounded px-2 py-1 text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-500"
-                        />
-                        <span className="text-[10px] text-slate-400">sq ft</span>
-                      </div>
-                    </td>
+                              {/* Status Select Badge */}
+                              <select
+                                disabled={!canEdit}
+                                value={flat.status}
+                                onChange={(e) => handleFieldChange(flat.id, "status", e.target.value)}
+                                className={`text-[11px] font-bold px-2 py-0.5 rounded-lg border focus:outline-none cursor-pointer flex-shrink-0 ${
+                                  flat.status === "AVAILABLE"
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                    : flat.status === "SOLD"
+                                    ? "bg-purple-50 text-purple-700 border-purple-200"
+                                    : flat.status === "BOOKED"
+                                    ? "bg-blue-50 text-blue-700 border-blue-200"
+                                    : "bg-amber-50 text-amber-700 border-amber-200"
+                                }`}
+                              >
+                                <option value="AVAILABLE">Available</option>
+                                <option value="SOLD">Sold</option>
+                                <option value="BOOKED">Booked</option>
+                                <option value="ON_HOLD">On Hold</option>
+                                <option value="INACTIVE">Inactive</option>
+                              </select>
+                            </div>
 
-                    {/* Asking Price */}
-                    <td className="py-2 px-3">
-                      <div className="relative">
-                        <span className="text-[11px] text-slate-400 absolute left-2 top-1/2 -translate-y-1/2">
-                          ₹
-                        </span>
-                        <input
-                          type="number"
-                          disabled={!canEdit}
-                          value={flat.askingPrice !== null ? flat.askingPrice : ""}
-                          onChange={(e) =>
-                            handleFieldChange(
-                              flat.id,
-                              "askingPrice",
-                              e.target.value !== "" ? parseFloat(e.target.value) : null
-                            )
-                          }
-                          placeholder="6500000"
-                          className="w-36 bg-white border border-slate-200 rounded pl-5 pr-2 py-1 text-xs font-semibold tabular-nums text-slate-900 focus:outline-none focus:border-blue-500"
-                        />
-                      </div>
-                    </td>
+                            {/* Card Middle: Price & Area Inputs */}
+                            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                              <div>
+                                <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">
+                                  Price (₹)
+                                </label>
+                                <div className="relative">
+                                  <span className="text-[10px] text-slate-400 absolute left-1.5 top-1/2 -translate-y-1/2">
+                                    ₹
+                                  </span>
+                                  <input
+                                    type="number"
+                                    disabled={!canEdit}
+                                    value={flat.askingPrice !== null ? flat.askingPrice : ""}
+                                    onChange={(e) =>
+                                      handleFieldChange(
+                                        flat.id,
+                                        "askingPrice",
+                                        e.target.value !== "" ? parseFloat(e.target.value) : null
+                                      )
+                                    }
+                                    placeholder="Price"
+                                    className="w-full bg-white border border-slate-200 rounded pl-4 pr-1.5 py-1 text-xs font-bold tabular-nums text-slate-900 focus:outline-none focus:border-blue-500"
+                                  />
+                                </div>
+                              </div>
 
-                    {/* Status Dropdown */}
-                    <td className="py-2 px-3 text-center">
-                      <select
-                        disabled={!canEdit}
-                        value={flat.status}
-                        onChange={(e) => handleFieldChange(flat.id, "status", e.target.value)}
-                        className={`text-[11px] font-bold px-2 py-1 rounded-lg border focus:outline-none cursor-pointer ${
-                          flat.status === "AVAILABLE"
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : flat.status === "SOLD"
-                            ? "bg-purple-50 text-purple-700 border-purple-200"
-                            : flat.status === "BOOKED"
-                            ? "bg-blue-50 text-blue-700 border-blue-200"
-                            : "bg-amber-50 text-amber-700 border-amber-200"
-                        }`}
-                      >
-                        <option value="AVAILABLE">Available</option>
-                        <option value="SOLD">Sold</option>
-                        <option value="BOOKED">Booked</option>
-                        <option value="ON_HOLD">On Hold</option>
-                        <option value="INACTIVE">Inactive</option>
-                      </select>
-                    </td>
+                              <div>
+                                <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-0.5">
+                                  Area
+                                </label>
+                                <div className="flex items-center gap-1">
+                                  <input
+                                    type="number"
+                                    disabled={!canEdit}
+                                    value={flat.area !== null ? flat.area : ""}
+                                    onChange={(e) =>
+                                      handleFieldChange(
+                                        flat.id,
+                                        "area",
+                                        e.target.value !== "" ? parseFloat(e.target.value) : null
+                                      )
+                                    }
+                                    placeholder="Area"
+                                    className="w-full bg-white border border-slate-200 rounded px-1.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500"
+                                  />
+                                  <span className="text-[10px] text-slate-400 flex-shrink-0">
+                                    sqft
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
 
-                    {/* State flag */}
-                    <td className="py-2 px-3 text-right">
-                      {isModified ? (
-                        <span className="text-[10px] font-semibold text-amber-600 bg-amber-100 px-1.5 py-0.5 rounded">
-                          Modified
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-slate-300">Clean</span>
-                      )}
-                    </td>
-                  </tr>
+                            {/* Card Bottom: Floor tag & Modified flag */}
+                            <div className="flex items-center justify-between pt-1 border-t border-slate-100/80 text-[10px]">
+                              <span className="text-slate-500 font-medium">
+                                Floor: <strong className="text-slate-700">{flat.floorNumber ?? "-"}</strong>
+                              </span>
+                              {isModified ? (
+                                <span className="font-bold text-amber-600 bg-amber-100/90 px-1.5 py-0.2 rounded">
+                                  Modified
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">Clean</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+              });
+            })()
+          )}
+        </div>
+      ) : (
+        /* Spreadsheet Style Table */
+        <div className="overflow-x-auto max-h-[580px] overflow-y-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="bg-slate-100 text-slate-600 font-semibold sticky top-0 z-10 border-b border-slate-200 shadow-sm">
+              <tr>
+                <th className="py-2.5 px-3 w-10 text-center">
+                  <button
+                    type="button"
+                    onClick={toggleSelectAll}
+                    className="text-slate-500 hover:text-slate-800"
+                  >
+                    {selectedIds.size > 0 && selectedIds.size === displayedFlats.length ? (
+                      <CheckSquare className="w-4 h-4 text-blue-600" />
+                    ) : (
+                      <Square className="w-4 h-4" />
+                    )}
+                  </button>
+                </th>
+                <th className="py-2.5 px-3 font-semibold">Flat / Unit No.</th>
+                <th className="py-2.5 px-3 font-semibold text-center w-24">Floor</th>
+                <th className="py-2.5 px-3 font-semibold">Area (sq ft)</th>
+                <th className="py-2.5 px-3 font-semibold">Asking Price (₹)</th>
+                <th className="py-2.5 px-3 font-semibold text-center w-36">Status</th>
+                <th className="py-2.5 px-3 text-right font-semibold">State</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {displayedFlats.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-xs text-slate-400">
+                    No flats match the current filters.
+                  </td>
+                </tr>
+              ) : (
+                displayedFlats.map((flat) => {
+                  const isSelected = selectedIds.has(flat.id);
+                  const isModified = modifiedIds.has(flat.id);
+
+                  return (
+                    <tr
+                      key={flat.id}
+                      className={`transition-colors ${
+                        isSelected
+                          ? "bg-blue-50/70"
+                          : isModified
+                          ? "bg-amber-50/60"
+                          : "hover:bg-slate-50/80"
+                      }`}
+                    >
+                      {/* Checkbox */}
+                      <td className="py-2 px-3 text-center">
+                        <button
+                          type="button"
+                          onClick={() => toggleSelectOne(flat.id)}
+                          className="text-slate-400 hover:text-slate-800"
+                        >
+                          {isSelected ? (
+                            <CheckSquare className="w-4 h-4 text-blue-600" />
+                          ) : (
+                            <Square className="w-4 h-4" />
+                          )}
+                        </button>
+                      </td>
+
+                      {/* Unit Number */}
+                      <td className="py-2 px-3">
+                        <input
+                          type="text"
+                          disabled={!canEdit}
+                          value={flat.unitNumber || ""}
+                          onChange={(e) => handleFieldChange(flat.id, "unitNumber", e.target.value)}
+                          placeholder="e.g. 101"
+                          className="w-28 bg-white border border-slate-200 rounded px-2 py-1 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-500"
+                        />
+                      </td>
+
+                      {/* Floor Number */}
+                      <td className="py-2 px-3 text-center">
+                        <input
+                          type="number"
+                          disabled={!canEdit}
+                          value={flat.floorNumber !== null ? flat.floorNumber : ""}
+                          onChange={(e) =>
+                            handleFieldChange(
+                              flat.id,
+                              "floorNumber",
+                              e.target.value !== "" ? parseInt(e.target.value, 10) : null
+                            )
+                          }
+                          className="w-16 bg-white border border-slate-200 rounded px-2 py-1 text-xs font-mono text-center font-semibold text-slate-800 focus:outline-none focus:border-blue-500"
+                        />
+                      </td>
+
+                      {/* Area */}
+                      <td className="py-2 px-3">
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            disabled={!canEdit}
+                            value={flat.area !== null ? flat.area : ""}
+                            onChange={(e) =>
+                              handleFieldChange(
+                                flat.id,
+                                "area",
+                                e.target.value !== "" ? parseFloat(e.target.value) : null
+                              )
+                            }
+                            placeholder="850"
+                            className="w-24 bg-white border border-slate-200 rounded px-2 py-1 text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-500"
+                          />
+                          <span className="text-[10px] text-slate-400">sq ft</span>
+                        </div>
+                      </td>
+
+                      {/* Asking Price */}
+                      <td className="py-2 px-3">
+                        <div className="relative">
+                          <span className="text-[11px] text-slate-400 absolute left-2 top-1/2 -translate-y-1/2">
+                            ₹
+                          </span>
+                          <input
+                            type="number"
+                            disabled={!canEdit}
+                            value={flat.askingPrice !== null ? flat.askingPrice : ""}
+                            onChange={(e) =>
+                              handleFieldChange(
+                                flat.id,
+                                "askingPrice",
+                                e.target.value !== "" ? parseFloat(e.target.value) : null
+                              )
+                            }
+                            placeholder="6500000"
+                            className="w-36 bg-white border border-slate-200 rounded pl-5 pr-2 py-1 text-xs font-semibold tabular-nums text-slate-900 focus:outline-none focus:border-blue-500"
+                          />
+                        </div>
+                      </td>
+
+                      {/* Status Dropdown */}
+                      <td className="py-2 px-3 text-center">
+                        <select
+                          disabled={!canEdit}
+                          value={flat.status}
+                          onChange={(e) => handleFieldChange(flat.id, "status", e.target.value)}
+                          className={`text-[11px] font-bold px-2 py-1 rounded-lg border focus:outline-none cursor-pointer ${
+                            flat.status === "AVAILABLE"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                              : flat.status === "SOLD"
+                              ? "bg-purple-50 text-purple-700 border-purple-200"
+                              : flat.status === "BOOKED"
+                              ? "bg-blue-50 text-blue-700 border-blue-200"
+                              : "bg-amber-50 text-amber-700 border-amber-200"
+                          }`}
+                        >
+                          <option value="AVAILABLE">Available</option>
+                          <option value="SOLD">Sold</option>
+                          <option value="BOOKED">Booked</option>
+                          <option value="ON_HOLD">On Hold</option>
+                          <option value="INACTIVE">Inactive</option>
+                        </select>
+                      </td>
+
+                      {/* State flag */}
+                      <td className="py-2 px-3 text-right">
+                        {isModified ? (
+                          <span className="text-[10px] font-semibold text-amber-600 bg-amber-100 px-1.5 py-0.5 rounded">
+                            Modified
+                          </span>
+                        ) : (
+                          <span className="text-[10px] text-slate-300">Clean</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* Footer Summary */}
       <div className="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
