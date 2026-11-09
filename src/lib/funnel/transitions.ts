@@ -1,7 +1,19 @@
 import { FunnelStage } from "@prisma/client";
 
 /**
- * Master CRM 12 Funnel Stages Configuration
+ * 12 Sales Funnel Steps Configuration
+ * 1 New Lead
+ * 2 Attempting Contact
+ * 3 Contacted
+ * 4 Qualified
+ * 5 Sales Ready
+ * 6 Visit Scheduled
+ * 7 Visit Completed
+ * 8 Negotiation
+ * 9 Booking In Progress
+ * 10 Booked
+ * 11 Agreement & Collections
+ * 12 Possession / Closed
  */
 export interface StageConfig {
   id: FunnelStage;
@@ -12,50 +24,57 @@ export interface StageConfig {
 }
 
 export const MASTER_STAGES: StageConfig[] = [
-  { id: "NEW_LEAD", label: "New Lead", order: 1, category: "INCOMING" },
-  { id: "CALLING_PENDING", label: "Calling Pending", order: 2, category: "INCOMING" },
-  { id: "CONTACTED", label: "Contacted", order: 3, category: "ENGAGEMENT" },
-  { id: "QUALIFIED_LEAD", label: "Qualified Lead", order: 4, category: "ENGAGEMENT" },
-  { id: "HOT_LEAD", label: "Hot Lead", order: 5, category: "ENGAGEMENT" },
-  { id: "PROJECT_DETAILS_SENT", label: "Project Details Sent", order: 6, category: "PIPELINE" },
-  { id: "FOLLOW_UP_DUE", label: "Follow-up Due", order: 7, category: "PIPELINE" },
-  { id: "VISIT_PLANNED", label: "Visit Planned", order: 8, category: "PIPELINE" },
-  { id: "VISITED", label: "Visited", order: 9, category: "PIPELINE" },
-  { id: "NEGOTIATION", label: "Negotiation", order: 10, category: "DECISION" },
-  { id: "BOOKING_WON", label: "Booking Won", order: 11, category: "CLOSED", isTerminal: true },
-  { id: "LOST_CLOSED", label: "Lost / Closed", order: 12, category: "CLOSED", isTerminal: true },
+  { id: "NEW_LEAD", label: "1. New Lead", order: 1, category: "INCOMING" },
+  { id: "ATTEMPTING_CONTACT", label: "2. Attempting Contact", order: 2, category: "INCOMING" },
+  { id: "CONTACTED", label: "3. Contacted", order: 3, category: "ENGAGEMENT" },
+  { id: "QUALIFIED", label: "4. Qualified", order: 4, category: "ENGAGEMENT" },
+  { id: "SALES_READY", label: "5. Sales Ready", order: 5, category: "ENGAGEMENT" },
+  { id: "VISIT_SCHEDULED", label: "6. Visit Scheduled", order: 6, category: "PIPELINE" },
+  { id: "VISIT_COMPLETED", label: "7. Visit Completed", order: 7, category: "PIPELINE" },
+  { id: "NEGOTIATION", label: "8. Negotiation", order: 8, category: "DECISION" },
+  { id: "BOOKING_IN_PROGRESS", label: "9. Booking In Progress", order: 9, category: "DECISION" },
+  { id: "BOOKED", label: "10. Booked", order: 10, category: "CLOSED" },
+  { id: "AGREEMENT_COLLECTIONS", label: "11. Agreement & Collections", order: 11, category: "CLOSED" },
+  { id: "POSSESSION_CLOSED", label: "12. Possession / Closed", order: 12, category: "CLOSED", isTerminal: true },
 ];
 
 /**
- * Valid allowed forward and backward transitions between funnel stages.
- * Prevents impossible jumps (e.g. jumping directly from NEW_LEAD to BOOKING_WON without deal/booking workflow).
+ * Valid allowed transitions between funnel stages.
  */
-export const ALLOWED_STAGE_TRANSITIONS: Record<FunnelStage, FunnelStage[]> = {
-  NEW_LEAD: ["CALLING_PENDING", "CONTACTED", "LOST_CLOSED", "QUALIFIED_LEAD"],
-  CALLING_PENDING: ["CONTACTED", "FOLLOW_UP_DUE", "LOST_CLOSED", "QUALIFIED_LEAD"],
-  CONTACTED: ["QUALIFIED_LEAD", "HOT_LEAD", "PROJECT_DETAILS_SENT", "FOLLOW_UP_DUE", "VISIT_PLANNED", "LOST_CLOSED"],
-  QUALIFIED_LEAD: ["HOT_LEAD", "PROJECT_DETAILS_SENT", "FOLLOW_UP_DUE", "VISIT_PLANNED", "LOST_CLOSED"],
-  HOT_LEAD: ["PROJECT_DETAILS_SENT", "VISIT_PLANNED", "NEGOTIATION", "FOLLOW_UP_DUE", "LOST_CLOSED"],
-  PROJECT_DETAILS_SENT: ["FOLLOW_UP_DUE", "VISIT_PLANNED", "HOT_LEAD", "NEGOTIATION", "LOST_CLOSED"],
-  FOLLOW_UP_DUE: ["CONTACTED", "VISIT_PLANNED", "HOT_LEAD", "NEGOTIATION", "LOST_CLOSED"],
-  VISIT_PLANNED: ["VISITED", "FOLLOW_UP_DUE", "LOST_CLOSED"],
-  VISITED: ["NEGOTIATION", "HOT_LEAD", "FOLLOW_UP_DUE", "VISIT_PLANNED", "LOST_CLOSED"],
-  NEGOTIATION: ["BOOKING_WON", "FOLLOW_UP_DUE", "LOST_CLOSED", "VISITED"],
-  BOOKING_WON: [], // Terminal stage: require admin reopening permission
-  LOST_CLOSED: ["NEW_LEAD", "CALLING_PENDING"], // Only allowed when reopened with reason
+export const ALLOWED_STAGE_TRANSITIONS: Record<string, FunnelStage[]> = {
+  NEW_LEAD: ["ATTEMPTING_CONTACT", "CONTACTED", "QUALIFIED", "POSSESSION_CLOSED"],
+  ATTEMPTING_CONTACT: ["CONTACTED", "QUALIFIED", "POSSESSION_CLOSED"],
+  CONTACTED: ["QUALIFIED", "SALES_READY", "VISIT_SCHEDULED", "POSSESSION_CLOSED"],
+  QUALIFIED: ["SALES_READY", "VISIT_SCHEDULED", "NEGOTIATION", "POSSESSION_CLOSED"],
+  SALES_READY: ["VISIT_SCHEDULED", "VISIT_COMPLETED", "NEGOTIATION", "POSSESSION_CLOSED"],
+  VISIT_SCHEDULED: ["VISIT_COMPLETED", "NEGOTIATION", "SALES_READY", "POSSESSION_CLOSED"],
+  VISIT_COMPLETED: ["NEGOTIATION", "BOOKING_IN_PROGRESS", "SALES_READY", "POSSESSION_CLOSED"],
+  NEGOTIATION: ["BOOKING_IN_PROGRESS", "BOOKED", "VISIT_SCHEDULED", "POSSESSION_CLOSED"],
+  BOOKING_IN_PROGRESS: ["BOOKED", "NEGOTIATION", "AGREEMENT_COLLECTIONS", "POSSESSION_CLOSED"],
+  BOOKED: ["AGREEMENT_COLLECTIONS", "POSSESSION_CLOSED"],
+  AGREEMENT_COLLECTIONS: ["POSSESSION_CLOSED", "BOOKED"],
+  POSSESSION_CLOSED: ["NEW_LEAD", "ATTEMPTING_CONTACT"], // Reopening allowed by admin
 
-  // Legacy mappings
-  QUALIFICATION: ["CONTACTED", "QUALIFIED_LEAD", "LOST_CLOSED"],
-  SITE_VISIT_SCHEDULED: ["VISIT_PLANNED", "VISITED", "LOST_CLOSED"],
-  SITE_VISIT_COMPLETED: ["VISITED", "NEGOTIATION", "LOST_CLOSED"],
-  FOLLOW_UP_NEGOTIATION: ["FOLLOW_UP_DUE", "NEGOTIATION", "LOST_CLOSED"],
-  BOOKED: ["BOOKING_WON"],
-  CLOSED_WON: ["BOOKING_WON"],
-  CLOSED_LOST: ["LOST_CLOSED"],
+  // Legacy mappings for existing database records
+  CALLING_PENDING: ["ATTEMPTING_CONTACT", "CONTACTED", "QUALIFIED"],
+  QUALIFIED_LEAD: ["QUALIFIED", "SALES_READY", "VISIT_SCHEDULED"],
+  HOT_LEAD: ["SALES_READY", "VISIT_SCHEDULED", "NEGOTIATION"],
+  PROJECT_DETAILS_SENT: ["SALES_READY", "VISIT_SCHEDULED"],
+  FOLLOW_UP_DUE: ["CONTACTED", "VISIT_SCHEDULED", "NEGOTIATION"],
+  VISIT_PLANNED: ["VISIT_SCHEDULED", "VISIT_COMPLETED"],
+  VISITED: ["VISIT_COMPLETED", "NEGOTIATION"],
+  BOOKING_WON: ["BOOKED", "AGREEMENT_COLLECTIONS", "POSSESSION_CLOSED"],
+  LOST_CLOSED: ["NEW_LEAD", "ATTEMPTING_CONTACT"],
+  QUALIFICATION: ["QUALIFIED", "CONTACTED"],
+  SITE_VISIT_SCHEDULED: ["VISIT_SCHEDULED", "VISIT_COMPLETED"],
+  SITE_VISIT_COMPLETED: ["VISIT_COMPLETED", "NEGOTIATION"],
+  FOLLOW_UP_NEGOTIATION: ["NEGOTIATION", "BOOKING_IN_PROGRESS"],
+  CLOSED_WON: ["POSSESSION_CLOSED"],
+  CLOSED_LOST: ["NEW_LEAD"],
 };
 
 /**
- * Validates whether a proposed stage transition is permitted by business rules
+ * Validates whether a proposed stage transition is permitted
  */
 export function isValidStageTransition(
   currentStage: FunnelStage,
@@ -66,22 +85,14 @@ export function isValidStageTransition(
     return { valid: true };
   }
 
-  // BOOKING_WON constraint: cannot jump to BOOKING_WON without valid booking workflow (Phase 6)
-  if (targetStage === "BOOKING_WON" && currentStage !== "NEGOTIATION" && !isAdmin) {
-    return {
-      valid: false,
-      error: "Leads can only transition to 'Booking Won' through an active deal negotiation with a recorded booking token.",
-    };
-  }
-
-  // Terminal reopening restriction: reopening a closed/lost lead requires admin approval
+  // Reopening a closed record requires admin
   if (
-    (currentStage === "BOOKING_WON" || currentStage === "LOST_CLOSED" || currentStage === "CLOSED_WON" || currentStage === "CLOSED_LOST") &&
+    (currentStage === "POSSESSION_CLOSED" || currentStage === "LOST_CLOSED" || currentStage === "CLOSED_LOST") &&
     !isAdmin
   ) {
     return {
       valid: false,
-      error: "Only agency administrators can reopen a terminal closed or lost lead.",
+      error: "Only agency administrators can reopen a closed or lost lead.",
     };
   }
 
@@ -89,7 +100,7 @@ export function isValidStageTransition(
   if (!allowed.includes(targetStage) && !isAdmin) {
     return {
       valid: false,
-      error: `Invalid transition from stage '${currentStage.replace(/_/g, " ")}' to '${targetStage.replace(/_/g, " ")}'.`,
+      error: `Transition from ${currentStage} to ${targetStage} is not permitted in the standard workflow.`,
     };
   }
 

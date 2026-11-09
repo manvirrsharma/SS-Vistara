@@ -295,7 +295,7 @@ export function CallingWorkspaceClient({
     <div className="space-y-4 max-w-7xl">
       <PageHeader
         title="Calling Workspace"
-        subtitle="Operational calling queue, manual click-to-call, qualification management, and immediate outcome logging"
+        subtitle="Call list, click to call, customer needs, and notes"
         actions={
           <div className="flex items-center gap-2">
             <Link

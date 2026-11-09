@@ -52,8 +52,8 @@ export default async function DealsPage({ searchParams }: DealsPageProps) {
     <div className="space-y-6">
       {/* Header */}
       <PageHeader
-        title="Deals & Sales Pipeline"
-        subtitle="Exclusive flat sales, land brokerage negotiations, token bookings and commissions"
+        title="Deals & Bookings"
+        subtitle="Track sales, negotiations, booking advances, and commissions"
         actions={
           <Link
             href="/contacts"

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
+import { QuickStatusSelect } from "@/components/QuickStatusSelect";
+import { BulkFlatsEditor } from "@/components/BulkFlatsEditor";
 import { ArrowLeft, Plus } from "lucide-react";
 import { PropertyActionButtons } from "./PropertyActionButtons";
 import { DocumentUploader } from "@/components/DocumentUploader";
@@ -25,6 +27,7 @@ export default async function PropertyDetailPage({
       assignedTo: { select: { id: true, name: true, email: true } },
       parentBuilding: true,
       flats: {
+        orderBy: [{ floorNumber: "asc" }, { unitNumber: "asc" }],
         include: {
           deals: { where: { status: { in: ["BOOKED", "CLOSED"] } } },
         },
@@ -66,7 +69,7 @@ export default async function PropertyDetailPage({
               <StatusBadge status={property.status} />
               {property.exclusiveSellingActive && (
                 <span className="text-[10px] text-[#405B48] bg-[#EDF2EC] px-1.5 py-0.2 rounded font-medium border border-[#D0DEC4]">
-                  Exclusive Mandate
+                  Exclusive Listing
                 </span>
               )}
             </div>
@@ -156,7 +159,7 @@ export default async function PropertyDetailPage({
 
             {property.exclusiveSellingActive && (
               <div className="p-3 bg-[#FAF9F5] border border-[#E7E5DE] rounded text-xs text-[#111210] flex items-center justify-between">
-                <span>Exclusive Agency Mandate Validity:</span>
+                <span>Exclusive Selling Agreement Validity:</span>
                 <span className="font-medium">
                   {formatDate(property.exclusiveAgreementStart)} &mdash; {formatDate(property.exclusiveAgreementEnd)}
                 </span>
@@ -177,48 +180,22 @@ export default async function PropertyDetailPage({
 
           {/* Linked flats for a building */}
           {property.type === "BUILDING" && (
-            <div className="bg-white border border-[#E7E5DE] rounded overflow-hidden">
-              <div className="px-5 py-3 border-b border-[#E7E5DE] flex items-center justify-between">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#111210]">
-                  Building Flat Inventory ({property.flats.length})
-                </h3>
-                <Link
-                  href="/properties/new"
-                  className="inline-flex items-center text-xs text-[#405B48] hover:text-[#344A3A] font-medium"
-                >
-                  <Plus className="w-3.5 h-3.5 mr-1" />
-                  Add Flat
-                </Link>
-              </div>
-
-              {property.flats.length === 0 ? (
-                <div className="p-6 text-center text-xs text-[#4B4D46]">
-                  No individual flats added to this building yet.
-                </div>
-              ) : (
-                <div className="divide-y divide-[#E7E5DE]">
-                  {property.flats.map((flat) => (
-                    <div
-                      key={flat.id}
-                      className="px-5 py-2.5 flex items-center justify-between hover:bg-[#FAF9F5] text-xs"
-                    >
-                      <Link
-                        href={`/properties/${flat.id}`}
-                        className="font-medium text-[#111210] hover:text-[#405B48]"
-                      >
-                        {flat.name}
-                      </Link>
-                      <div className="flex items-center gap-4">
-                        <span className="tabular-nums text-[#4B4D46]">
-                          {formatCurrency(Number(flat.askingPrice))}
-                        </span>
-                        <StatusBadge status={flat.status} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <BulkFlatsEditor
+              buildingId={property.id}
+              buildingName={property.name}
+              initialFlats={property.flats.map((f) => ({
+                id: f.id,
+                name: f.name,
+                unitNumber: f.unitNumber,
+                floorNumber: f.floorNumber,
+                status: f.status,
+                askingPrice: f.askingPrice ? Number(f.askingPrice) : null,
+                monthlyRent: f.monthlyRent ? Number(f.monthlyRent) : null,
+                area: f.area ? Number(f.area) : null,
+                areaUnit: f.areaUnit,
+              }))}
+              canEdit={true}
+            />
           )}
 
           {/* Associated Deals */}

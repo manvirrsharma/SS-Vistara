@@ -86,8 +86,8 @@ export default async function ExpensesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Agency Operational Expenses"
-        subtitle="Marketing signboards, hoardings, client travel allowance, project promotion and legal verification costs"
+        title="Expenses"
+        subtitle="Track marketing, travel, office, and legal costs"
         actions={
           <div className="flex items-center gap-4 text-right">
             <div>

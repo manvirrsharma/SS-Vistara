@@ -57,18 +57,18 @@ interface LeadsClientProps {
 }
 
 const STAGES = [
-  { id: "NEW_LEAD", label: "New Lead" },
-  { id: "CALLING_PENDING", label: "Calling Pending" },
-  { id: "CONTACTED", label: "Contacted" },
-  { id: "QUALIFIED_LEAD", label: "Qualified Lead" },
-  { id: "HOT_LEAD", label: "Hot Lead" },
-  { id: "PROJECT_DETAILS_SENT", label: "Details Sent" },
-  { id: "FOLLOW_UP_DUE", label: "Follow-up Due" },
-  { id: "VISIT_PLANNED", label: "Visit Planned" },
-  { id: "VISITED", label: "Visited" },
-  { id: "NEGOTIATION", label: "Negotiation" },
-  { id: "BOOKING_WON", label: "Booking Won" },
-  { id: "LOST_CLOSED", label: "Lost / Closed" },
+  { id: "NEW_LEAD", label: "1. New Lead" },
+  { id: "ATTEMPTING_CONTACT", label: "2. Attempting Contact" },
+  { id: "CONTACTED", label: "3. Contacted" },
+  { id: "QUALIFIED", label: "4. Qualified" },
+  { id: "SALES_READY", label: "5. Sales Ready" },
+  { id: "VISIT_SCHEDULED", label: "6. Visit Scheduled" },
+  { id: "VISIT_COMPLETED", label: "7. Visit Completed" },
+  { id: "NEGOTIATION", label: "8. Negotiation" },
+  { id: "BOOKING_IN_PROGRESS", label: "9. Booking In Progress" },
+  { id: "BOOKED", label: "10. Booked" },
+  { id: "AGREEMENT_COLLECTIONS", label: "11. Agreement & Collections" },
+  { id: "POSSESSION_CLOSED", label: "12. Possession / Closed" },
 ];
 
 export function LeadsClient({
@@ -145,8 +145,8 @@ export function LeadsClient({
     <div className="space-y-6">
       {/* Editorial Header */}
       <PageHeader
-        title="Sales Funnel & Leads"
-        subtitle="Manage prospective buyers across the qualification pipeline, site visits, and token bookings"
+        title="Sales Funnel"
+        subtitle="Manage prospective buyers across the 12 pipeline stages, site visits, and token bookings"
         actions={
           <div className="flex items-center gap-2.5">
             <div className="flex items-center rounded border border-[#E7E5DE] bg-white p-0.5">

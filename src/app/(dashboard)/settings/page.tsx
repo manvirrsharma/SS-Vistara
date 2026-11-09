@@ -18,8 +18,8 @@ export default async function SettingsPage() {
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
-        title="Settings & System Governance"
-        subtitle="Internal operational configuration, security policies and database metrics"
+        title="Settings"
+        subtitle="Account information, user profile, and system overview"
       />
 
       {/* Account Info */}

@@ -42,10 +42,10 @@ export default async function NewLeadPage() {
         </Link>
         <div>
           <h1 className="text-xl font-medium text-[#111210] tracking-tight">
-            Capture New Lead
+            Add New Lead
           </h1>
           <p className="text-xs text-[#4B4D46]">
-            Record buyer inquiry, source attribution, property interest and schedule the first follow-up.
+            Enter buyer contact details, lead source, property interests, and follow-up plan.
           </p>
         </div>
       </div>

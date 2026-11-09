@@ -114,8 +114,8 @@ export function SiteVisitsClient({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Site Visits Management"
-        subtitle="Schedule customer property walkthroughs, record attendance, visitor feedback, and objections"
+        title="Site Visits"
+        subtitle="Schedule property tours, note visits, and record buyer feedback"
         actions={
           <button
             onClick={() => {

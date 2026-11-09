@@ -55,8 +55,8 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Follow-ups & Daily Tasks"
-        subtitle="Manage client callback reminders, physical site visits, landowner discussions and collection tasks"
+        title="Follow-ups & Tasks"
+        subtitle="Customer call reminders, scheduled visits, and team to-dos"
       />
 
       <FollowUpsQueueClient

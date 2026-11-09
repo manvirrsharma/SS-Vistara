@@ -19,6 +19,8 @@ export function StatusBadge({ status, className }: BadgeProps) {
     case "COMPLETED":
     case "CONVERTED":
     case "QUALIFIED":
+    case "SALES_READY":
+    case "POSSESSION_CLOSED":
       styles = "bg-emerald-50 text-emerald-700 border-emerald-200/80 font-medium";
       break;
 
@@ -27,6 +29,9 @@ export function StatusBadge({ status, className }: BadgeProps) {
     case "SITE_VISIT":
     case "SITE_VISIT_SCHEDULED":
     case "SITE_VISIT_COMPLETED":
+    case "VISIT_SCHEDULED":
+    case "VISIT_COMPLETED":
+    case "BOOKING_IN_PROGRESS":
     case "QUALIFICATION":
     case "IN_PROGRESS":
     case "PENDING":
@@ -37,7 +42,9 @@ export function StatusBadge({ status, className }: BadgeProps) {
     case "BOOKED":
     case "NEW":
     case "NEW_LEAD":
+    case "ATTEMPTING_CONTACT":
     case "CONTACTED":
+    case "AGREEMENT_COLLECTIONS":
       styles = "bg-blue-50 text-blue-700 border-blue-200/80 font-medium";
       break;
 

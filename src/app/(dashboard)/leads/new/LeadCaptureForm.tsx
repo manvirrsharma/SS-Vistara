@@ -274,10 +274,10 @@ export function LeadCaptureForm({
         )}
       </div>
 
-      {/* Section 2: Attribution & Assignment */}
+      {/* Section 2: Source & Assignment */}
       <div className="space-y-3 pb-5 border-b border-[#E7E5DE]">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-[#4B4D46]">
-          2. Source Attribution & Assignment
+          2. Where Did This Lead Come From & Who Manages It
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

@@ -7,7 +7,6 @@ export type Language = "en" | "hi" | "mr";
 export interface Translations {
   // Navigation
   dashboard: string;
-  projects: string;
   propertiesAndUnits: string;
   salesFunnel: string;
   callingWorkspace: string;
@@ -104,9 +103,8 @@ export interface Translations {
 export const translations: Record<Language, Translations> = {
   en: {
     dashboard: "Dashboard",
-    projects: "Projects",
-    propertiesAndUnits: "Properties & Units",
-    salesFunnel: "Sales Funnel",
+    propertiesAndUnits: "Real Estate Inventory",
+    salesFunnel: "Leads",
     callingWorkspace: "Calling Workspace",
     siteVisits: "Site Visits",
     contacts: "Contacts",
@@ -191,9 +189,8 @@ export const translations: Record<Language, Translations> = {
 
   hi: {
     dashboard: "डैशबोर्ड",
-    projects: "प्रोजेक्ट्स (परियोजनाएं)",
-    propertiesAndUnits: "प्रॉपर्टी और यूनिट्स",
-    salesFunnel: "सेल्स फ़नल (लीड्स)",
+    propertiesAndUnits: "रियल एस्टेट इन्वेंट्री",
+    salesFunnel: "लीड्स (Leads)",
     callingWorkspace: "कॉलिंग वर्कस्पेस",
     siteVisits: "साइट विज़िट",
     contacts: "संपर्क (कांटैक्ट्स)",
@@ -278,9 +275,8 @@ export const translations: Record<Language, Translations> = {
 
   mr: {
     dashboard: "डॅशबोर्ड",
-    projects: "प्रकल्प (प्रोजेक्ट्स)",
-    propertiesAndUnits: "मालमत्ता आणि युनिट्स",
-    salesFunnel: "विक्री फनेल (लीड्स)",
+    propertiesAndUnits: "स्थावर मालमत्ता इन्व्हेंटरी",
+    salesFunnel: "लीड्स (Leads)",
     callingWorkspace: "कॉलिंग वर्कस्पेस",
     siteVisits: "साइट भेटी (विझिट्स)",
     contacts: "संपर्क यादी",

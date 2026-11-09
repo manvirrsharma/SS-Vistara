@@ -78,8 +78,8 @@ export default async function ContactsPage({ searchParams }: ContactsPageProps) 
     <div className="space-y-6">
       {/* Header */}
       <PageHeader
-        title="Contacts & Directory"
-        subtitle="Prospective buyers, landowners, property owners, developers and active tenants"
+        title="Contacts"
+        subtitle="Buyers, property owners, landowners, and tenants"
         actions={
           <div className="flex items-center gap-2">
             <Link

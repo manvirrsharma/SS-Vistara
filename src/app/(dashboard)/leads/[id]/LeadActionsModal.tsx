@@ -536,18 +536,18 @@ export function LeadActionsModal({
                   onChange={(e) => setNewStage(e.target.value)}
                   className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-2 text-xs"
                 >
-                  <option value="NEW_LEAD">New Lead</option>
-                  <option value="CALLING_PENDING">Calling Pending</option>
-                  <option value="CONTACTED">Contacted</option>
-                  <option value="QUALIFIED_LEAD">Qualified Lead</option>
-                  <option value="HOT_LEAD">Hot Lead</option>
-                  <option value="PROJECT_DETAILS_SENT">Project Details Sent</option>
-                  <option value="FOLLOW_UP_DUE">Follow-up Due</option>
-                  <option value="VISIT_PLANNED">Visit Planned</option>
-                  <option value="VISITED">Visited</option>
-                  <option value="NEGOTIATION">Negotiation</option>
-                  <option value="BOOKING_WON">Booking Won (Requires Deal)</option>
-                  <option value="LOST_CLOSED">Lost / Closed</option>
+                  <option value="NEW_LEAD">1. New Lead</option>
+                  <option value="ATTEMPTING_CONTACT">2. Attempting Contact</option>
+                  <option value="CONTACTED">3. Contacted</option>
+                  <option value="QUALIFIED">4. Qualified</option>
+                  <option value="SALES_READY">5. Sales Ready</option>
+                  <option value="VISIT_SCHEDULED">6. Visit Scheduled</option>
+                  <option value="VISIT_COMPLETED">7. Visit Completed</option>
+                  <option value="NEGOTIATION">8. Negotiation</option>
+                  <option value="BOOKING_IN_PROGRESS">9. Booking In Progress</option>
+                  <option value="BOOKED">10. Booked</option>
+                  <option value="AGREEMENT_COLLECTIONS">11. Agreement & Collections</option>
+                  <option value="POSSESSION_CLOSED">12. Possession / Closed</option>
                 </select>
               </div>
 

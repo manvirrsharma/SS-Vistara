@@ -48,8 +48,8 @@ export default async function ReportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Operational & Performance Reporting"
-        subtitle="Funnel conversions, lead qualification, follow-ups due, site visits, project booking velocity and staff workload"
+        title="Reports"
+        subtitle="Lead conversions, visits, bookings, expenses, and staff performance"
         actions={
           canExport ? (
             <div className="flex items-center gap-2">

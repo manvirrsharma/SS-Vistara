@@ -35,8 +35,8 @@ export default async function StaffPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Staff Directory & Team Access"
-        subtitle="Manage authorized staff login credentials, portfolio assignments and account status"
+        title="Staff & Team"
+        subtitle="Manage team members, roles, contact details, and account access"
       />
 
       <StaffManagementClient staffMembers={serializedStaffMembers} />

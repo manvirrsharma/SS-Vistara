@@ -64,15 +64,24 @@ export default async function ProjectsPage({ searchParams }: ProjectsPageProps) 
         title="Project Master"
         subtitle="Third-party residential developments, exclusive tower mandates, builder partnerships and unit inventory"
         actions={
-          canCreate ? (
+          <div className="flex items-center gap-2">
             <Link
-              href="/projects/new"
-              className="inline-flex items-center px-3.5 py-1.5 text-xs font-medium text-white bg-[#405B48] hover:bg-[#344A3A] rounded transition-colors"
+              href="/properties"
+              className="inline-flex items-center px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg shadow-sm transition-all"
             >
-              <Plus className="w-3.5 h-3.5 mr-1.5" />
-              Add Project
+              <Layers className="w-3.5 h-3.5 mr-1.5 text-blue-600" />
+              Unified Inventory Hub
             </Link>
-          ) : null
+            {canCreate ? (
+              <Link
+                href="/projects/new"
+                className="inline-flex items-center px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm shadow-blue-600/20 transition-all"
+              >
+                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                Add Project
+              </Link>
+            ) : null}
+          </div>
         }
       />
 

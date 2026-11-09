@@ -38,26 +38,25 @@ export default async function NewPropertyPage({
 
   return (
     <div className="max-w-3xl space-y-5">
-      <div className="flex items-center space-x-2.5 pb-4 border-b border-[#E7E5DE]">
+      <div className="flex items-center space-x-2.5 pb-4 border-b border-slate-200">
         <Link
           href="/properties"
-          className="p-1.5 rounded border border-[#E7E5DE] bg-white text-[#4B4D46] hover:text-[#111210] hover:bg-[#FAF9F5] transition"
+          className="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition"
         >
           <ArrowLeft className="w-4 h-4" />
         </Link>
         <div>
-          <h1 className="text-xl font-medium text-[#111210]">
-            New Property Record
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            Add Real Estate Inventory
           </h1>
-          <p className="text-xs text-[#4B4D46]">
-            Add an exclusive flat mandate, land parcel or managed rental unit
+          <p className="text-xs text-slate-500">
+            Create multi-floor buildings with automated flats per floor, or add individual apartments & plots
           </p>
         </div>
       </div>
 
-      <div className="bg-white border border-[#E7E5DE] rounded p-6">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
         <PropertyForm
-          projects={projects}
           buildings={buildings}
           contacts={contacts}
           staff={staff}

@@ -101,8 +101,8 @@ export default async function RentalsPage() {
     <div className="space-y-6">
       {/* Header */}
       <PageHeader
-        title="Rental Management & Collections"
-        subtitle="Active tenancy agreements, monthly obligations, partial payments and rent recovery"
+        title="Rentals"
+        subtitle="Rental agreements, monthly rent, payments, and balances"
         actions={
           <RecordRentModal
             agreements={serializedAgreements}

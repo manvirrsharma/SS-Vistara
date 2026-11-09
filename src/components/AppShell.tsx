@@ -48,7 +48,9 @@ export function AppShell({ children, user }: AppShellProps) {
 
   const navigation = [
     { name: t.dashboard, href: "/dashboard", icon: LayoutDashboard },
-    { name: t.projects, href: "/projects", icon: FolderKanban },
+    ...(hasPermission(user.role, "staff", "view")
+      ? [{ name: t.staff, href: "/staff", icon: UserCheck }]
+      : []),
     { name: t.propertiesAndUnits, href: "/properties", icon: Building2 },
     { name: t.salesFunnel, href: "/leads", icon: Users },
     { name: t.callingWorkspace, href: "/calling", icon: PhoneCall },
@@ -60,9 +62,6 @@ export function AppShell({ children, user }: AppShellProps) {
     { name: t.expenses, href: "/expenses", icon: Receipt },
     ...(hasPermission(user.role, "financial_reports", "view") || hasPermission(user.role, "operational_reports", "view")
       ? [{ name: t.reports, href: "/reports", icon: BarChart2 }]
-      : []),
-    ...(hasPermission(user.role, "staff", "view")
-      ? [{ name: t.staff, href: "/staff", icon: UserCheck }]
       : []),
     { name: t.settings, href: "/settings", icon: Settings },
   ];
