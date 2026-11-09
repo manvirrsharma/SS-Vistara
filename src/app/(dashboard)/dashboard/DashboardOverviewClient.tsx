@@ -72,6 +72,20 @@ interface ActivityItem {
   user?: { name: string } | null;
 }
 
+interface FeatureFigures {
+  staffCount: number;
+  propertiesCount: number;
+  totalLeadsCount: number;
+  callLogsCount: number;
+  siteVisitsCount: number;
+  contactsCount: number;
+  totalDealsCount: number;
+  tasksCount: number;
+  rentalsCount: number;
+  expensesCount: number;
+  expensesTotal: number;
+}
+
 interface DashboardOverviewClientProps {
   userName: string;
   isOwner: boolean;
@@ -80,6 +94,7 @@ interface DashboardOverviewClientProps {
   activeDealsCount: number;
   outstandingRent: number;
   funnelSteps: FunnelStepItem[];
+  featureFigures?: FeatureFigures;
   pendingFollowUps: FollowUpItem[];
   upcomingSiteVisits: SiteVisitItem[];
   activeDeals: DealItem[];
@@ -94,6 +109,7 @@ export function DashboardOverviewClient({
   activeDealsCount,
   outstandingRent,
   funnelSteps,
+  featureFigures,
   pendingFollowUps,
   upcomingSiteVisits,
   activeDeals,
@@ -321,13 +337,17 @@ export function DashboardOverviewClient({
             className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-xs transition-all group block"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
                 <UserCheck className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 flex items-center justify-between">
-                  <span>Staff Team</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600" />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Staff Team</span>
+                  {featureFigures && (
+                    <span className="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200/60 tabular-nums flex-shrink-0">
+                      {featureFigures.staffCount}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   Staff accounts & permissions
@@ -342,13 +362,17 @@ export function DashboardOverviewClient({
             className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-xs transition-all group block"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
                 <Building2 className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 flex items-center justify-between">
-                  <span>Properties & Flats</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600" />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Properties & Flats</span>
+                  {featureFigures && (
+                    <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/60 tabular-nums flex-shrink-0">
+                      {featureFigures.propertiesCount}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   Multi-floor units & bulk editor
@@ -363,13 +387,17 @@ export function DashboardOverviewClient({
             className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-xs transition-all group block"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
                 <Users className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 flex items-center justify-between">
-                  <span>Leads Funnel</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600" />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Leads Funnel</span>
+                  {featureFigures && (
+                    <span className="text-[11px] font-bold text-violet-700 bg-violet-50 px-2 py-0.5 rounded-full border border-violet-200/60 tabular-nums flex-shrink-0">
+                      {featureFigures.totalLeadsCount}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   12 pipeline stages & full history
@@ -384,13 +412,17 @@ export function DashboardOverviewClient({
             className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-xs transition-all group block"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
                 <PhoneCall className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 flex items-center justify-between">
-                  <span>Phone Calling</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600" />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Phone Calling</span>
+                  {featureFigures && (
+                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/60 tabular-nums flex-shrink-0">
+                      {featureFigures.callLogsCount}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   Live dialer & call logs
@@ -405,13 +437,17 @@ export function DashboardOverviewClient({
             className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-xs transition-all group block"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
                 <Calendar className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 flex items-center justify-between">
-                  <span>Site Visits</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600" />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Site Visits</span>
+                  {featureFigures && (
+                    <span className="text-[11px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200/60 tabular-nums flex-shrink-0">
+                      {featureFigures.siteVisitsCount}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   Walkthroughs & outcomes
@@ -426,13 +462,17 @@ export function DashboardOverviewClient({
             className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-xs transition-all group block"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
                 <Users className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 flex items-center justify-between">
-                  <span>Contacts</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600" />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Contacts</span>
+                  {featureFigures && (
+                    <span className="text-[11px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full border border-sky-200/60 tabular-nums flex-shrink-0">
+                      {featureFigures.contactsCount}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   Buyers, sellers, owners & tenants
@@ -447,13 +487,17 @@ export function DashboardOverviewClient({
             className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-xs transition-all group block"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
                 <Briefcase className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 flex items-center justify-between">
-                  <span>Deals & Bookings</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600" />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Deals & Bookings</span>
+                  {featureFigures && (
+                    <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/60 tabular-nums flex-shrink-0">
+                      {featureFigures.totalDealsCount}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   Agreed prices & commissions
@@ -468,13 +512,17 @@ export function DashboardOverviewClient({
             className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-xs transition-all group block"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
                 <CheckSquare className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 flex items-center justify-between">
-                  <span>Tasks & Follow-ups</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600" />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Tasks & Follow-ups</span>
+                  {featureFigures && (
+                    <span className="text-[11px] font-bold text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-full border border-cyan-200/60 tabular-nums flex-shrink-0">
+                      {featureFigures.tasksCount}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   Daily action queues & staff tasks
@@ -489,13 +537,17 @@ export function DashboardOverviewClient({
             className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-xs transition-all group block"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
                 <KeyRound className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 flex items-center justify-between">
-                  <span>Rentals & Leases</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600" />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Rentals & Leases</span>
+                  {featureFigures && (
+                    <span className="text-[11px] font-bold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200/60 tabular-nums flex-shrink-0">
+                      {featureFigures.rentalsCount}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   Rent collection & agreements
@@ -510,13 +562,17 @@ export function DashboardOverviewClient({
             className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-xs transition-all group block"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
                 <Receipt className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 flex items-center justify-between">
-                  <span>Expenses</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600" />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Expenses</span>
+                  {featureFigures && (
+                    <span className="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200/60 tabular-nums flex-shrink-0">
+                      {featureFigures.expensesCount}
+                    </span>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   Marketing, fuel & office costs
@@ -531,13 +587,15 @@ export function DashboardOverviewClient({
             className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-xs transition-all group block"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
                 <BarChart2 className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 flex items-center justify-between">
-                  <span>Reports & Stats</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600" />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Reports & Stats</span>
+                  <span className="text-[11px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200/60 tabular-nums flex-shrink-0">
+                    Live
+                  </span>
                 </div>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   Financial & operational analytics
@@ -552,13 +610,15 @@ export function DashboardOverviewClient({
             className="p-3.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50/80 hover:border-blue-300 hover:shadow-xs transition-all group block"
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
                 <Settings className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 flex items-center justify-between">
-                  <span>Settings</span>
-                  <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-600" />
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Settings</span>
+                  <span className="text-[11px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200/80 tabular-nums flex-shrink-0">
+                    Admin
+                  </span>
                 </div>
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   Agency profile & configurations
