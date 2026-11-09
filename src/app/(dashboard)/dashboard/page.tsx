@@ -1,5 +1,6 @@
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { MASTER_STAGES } from "@/lib/funnel/transitions";
 import { DashboardOverviewClient } from "./DashboardOverviewClient";
 
 export const dynamic = "force-dynamic";
@@ -21,21 +22,35 @@ export default async function DashboardPage() {
   });
 
   // 2. Metric: Open leads in funnel
+  const whereLead = isOwner ? {} : { assignedToId: user.id };
   const openLeadsCount = await prisma.lead.count({
     where: {
+      ...whereLead,
       stage: {
-        in: [
-          "NEW_LEAD",
-          "QUALIFICATION",
-          "CONTACTED",
-          "SITE_VISIT_SCHEDULED",
-          "SITE_VISIT_COMPLETED",
-          "FOLLOW_UP_NEGOTIATION",
-        ],
+        notIn: ["POSSESSION_CLOSED", "CLOSED_LOST", "LOST_CLOSED"],
       },
-      ...(isOwner ? {} : { assignedToId: user.id }),
     },
   });
+
+  // 2b. Funnel Counts for all 12 Steps
+  const leadsByStageRaw = await prisma.lead.groupBy({
+    by: ["stage"],
+    where: whereLead,
+    _count: { id: true },
+  });
+
+  const stageCountsMap = new Map<string, number>();
+  leadsByStageRaw.forEach((item) => {
+    stageCountsMap.set(item.stage, item._count.id);
+  });
+
+  const funnelStepsData = MASTER_STAGES.map((s) => ({
+    id: s.id,
+    label: s.label,
+    order: s.order,
+    category: s.category,
+    count: stageCountsMap.get(s.id) || 0,
+  }));
 
   // 3. Metric: Active deals & bookings
   const activeDealsCount = await prisma.deal.count({
@@ -133,6 +148,7 @@ export default async function DashboardPage() {
       openLeadsCount={openLeadsCount}
       activeDealsCount={activeDealsCount}
       outstandingRent={outstandingRent}
+      funnelSteps={funnelStepsData}
       pendingFollowUps={pendingFollowUpsRaw.map((f) => ({
         id: f.id,
         description: f.description,
