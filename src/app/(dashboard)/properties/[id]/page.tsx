@@ -43,14 +43,24 @@ export default async function PropertyDetailPage({
 
   const isOwner = user.role === "OWNER";
 
+  // Recursively serialize Prisma Decimals and Dates to plain JSON-serializable primitives
+  const serializedProperty = JSON.parse(
+    JSON.stringify(property, (key, value) => {
+      // Handle Prisma Decimal instances or objects with d/s/e structure
+      if (
+        value &&
+        typeof value === "object" &&
+        ("d" in value || "toFixed" in value || value.isDecimal)
+      ) {
+        return Number(value);
+      }
+      return value;
+    })
+  );
+
   return (
     <PropertyViewClient
-      property={{
-        ...property,
-        askingPrice: property.askingPrice ? Number(property.askingPrice) : null,
-        monthlyRent: property.monthlyRent ? Number(property.monthlyRent) : null,
-        area: property.area ? Number(property.area) : null,
-      }}
+      property={serializedProperty}
       currentUser={user}
       isOwner={isOwner}
     />
