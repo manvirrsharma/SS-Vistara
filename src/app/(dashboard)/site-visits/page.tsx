@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
-import { hasPermission, getResourceScope } from "@/lib/permissions";
+import { getResourceScope } from "@/lib/permissions";
 import { SiteVisitsClient } from "./SiteVisitsClient";
 import { SiteVisitStatus } from "@prisma/client";
 
@@ -11,6 +11,8 @@ interface SiteVisitsPageProps {
     status?: string;
     propertyId?: string;
     staffId?: string;
+    projectId?: string;
+    dateRange?: string;
   }>;
 }
 
@@ -22,6 +24,7 @@ export default async function SiteVisitsPage({ searchParams }: SiteVisitsPagePro
   const statusFilter = resolved.status || "ALL";
   const propertyFilter = resolved.propertyId || "ALL";
   const staffFilter = resolved.staffId || "ALL";
+  const projectFilter = resolved.projectId || "ALL";
 
   const scope = getResourceScope(user.role, "site_visits", "view");
   const where: any = {};
@@ -40,7 +43,13 @@ export default async function SiteVisitsPage({ searchParams }: SiteVisitsPagePro
     where.propertyId = propertyFilter;
   }
 
-  const [visits, staff, properties] = await Promise.all([
+  if (projectFilter !== "ALL") {
+    where.property = {
+      projectId: projectFilter,
+    };
+  }
+
+  const [visits, staff, properties, projects, leads] = await Promise.all([
     prisma.siteVisit.findMany({
       where,
       orderBy: { scheduledDate: "desc" },
@@ -66,13 +75,26 @@ export default async function SiteVisitsPage({ searchParams }: SiteVisitsPagePro
     }),
     prisma.user.findMany({
       where: { status: "ACTIVE" },
-      select: { id: true, name: true },
+      select: { id: true, name: true, role: true, email: true },
       orderBy: { name: "asc" },
     }),
     prisma.property.findMany({
       where: { status: { in: ["AVAILABLE", "ON_HOLD", "BOOKED"] } },
-      select: { id: true, name: true, locality: true, type: true },
+      select: { id: true, name: true, locality: true, type: true, projectId: true },
       orderBy: { name: "asc" },
+    }),
+    prisma.project.findMany({
+      select: { id: true, name: true, code: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.lead.findMany({
+      select: {
+        id: true,
+        requirement: true,
+        contact: { select: { id: true, name: true, phone: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
     }),
   ]);
 
@@ -83,14 +105,26 @@ export default async function SiteVisitsPage({ searchParams }: SiteVisitsPagePro
     updatedAt: v.updatedAt.toISOString(),
   }));
 
+  const isOwner = user.role === "OWNER" || user.role === "ADMIN" || user.role === "SUPER_ADMIN";
+
   return (
     <SiteVisitsClient
       initialVisits={serializedVisits}
       staff={staff}
       properties={properties}
-      currentUser={user}
+      projects={projects}
+      leads={leads}
+      currentUser={{
+        id: user.id,
+        name: user.name,
+        role: user.role,
+        email: user.email,
+      }}
+      isOwner={isOwner}
       statusFilter={statusFilter}
       propertyFilter={propertyFilter}
+      staffFilter={staffFilter}
+      projectFilter={projectFilter}
     />
   );
 }
