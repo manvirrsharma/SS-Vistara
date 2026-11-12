@@ -15,6 +15,7 @@ export default async function StaffPage() {
   const staffMembers = await prisma.user.findMany({
     orderBy: { createdAt: "desc" },
     include: {
+      employeeProfile: true,
       _count: {
         select: {
           assignedLeads: true,
@@ -30,6 +31,17 @@ export default async function StaffPage() {
     ...m,
     createdAt: m.createdAt.toISOString(),
     updatedAt: m.updatedAt.toISOString(),
+    employeeProfile: m.employeeProfile
+      ? {
+          ...m.employeeProfile,
+          dob: m.employeeProfile.dob?.toISOString() || null,
+          dateOfJoining: m.employeeProfile.dateOfJoining?.toISOString() || null,
+          exitDate: m.employeeProfile.exitDate?.toISOString() || null,
+          createdAt: m.employeeProfile.createdAt.toISOString(),
+          updatedAt: m.employeeProfile.updatedAt.toISOString(),
+          monthlySalary: m.employeeProfile.monthlySalary ? Number(m.employeeProfile.monthlySalary) : null,
+        }
+      : null,
   }));
 
   return (

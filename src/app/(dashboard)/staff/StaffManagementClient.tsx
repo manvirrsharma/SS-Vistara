@@ -5,54 +5,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Plus } from "lucide-react";
-import { Modal } from "@/components/Modal";
+import { Plus, User, Building, IdCard, Phone, Mail, ChevronRight } from "lucide-react";
+import { AddStaffModal } from "@/components/AddStaffModal";
 
 export function StaffManagementClient({ staffMembers }: { staffMembers: any[] }) {
   const router = useRouter();
-  const [showModal, setShowModal] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("Staff@123456");
-  const [phone, setPhone] = useState("");
-  const [jobTitle, setJobTitle] = useState("");
-  const [role, setRole] = useState("STAFF");
-
-  const handleCreateStaff = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
-    try {
-      const res = await fetch("/api/staff", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          email,
-          password,
-          phone,
-          jobTitle,
-          role,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to create staff account");
-
-      setShowModal(false);
-      setName("");
-      setEmail("");
-      setPhone("");
-      setJobTitle("");
-      router.refresh();
-    } catch (err: any) {
-      alert(err.message || "Error");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [showAddModal, setShowAddModal] = useState(false);
 
   const handleToggleStatus = async (user: any) => {
     const newStatus = user.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
@@ -81,71 +39,104 @@ export function StaffManagementClient({ staffMembers }: { staffMembers: any[] })
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200">
+        <div>
+          <div className="text-sm font-bold text-slate-900">
+            {staffMembers.length} Active Staff Accounts
+          </div>
+          <div className="text-xs text-slate-500">
+            Manage personal records, employment details, bank data, and documents
+          </div>
+        </div>
+
         <button
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center px-3.5 py-1.5 rounded text-white bg-[#405B48] hover:bg-[#344A3A] text-xs font-medium transition cursor-pointer"
+          onClick={() => setShowAddModal(true)}
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/20 transition cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5 mr-1.5" />
-          <span>Add Staff Account</span>
+          <Plus className="w-4 h-4" />
+          <span>Add Staff Member (कर्मचारी जोडा)</span>
         </button>
       </div>
 
-      <div className="bg-white border border-[#E7E5DE] rounded overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#FAF9F5] text-[#4B4D46] font-medium border-b border-[#E7E5DE]">
+            <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
               <tr>
-                <th className="py-2.5 px-4 font-medium">Name & Designation</th>
-                <th className="py-2.5 px-4 font-medium">Email / Login</th>
-                <th className="py-2.5 px-4 font-medium">Phone</th>
-                <th className="py-2.5 px-4 font-medium">Role</th>
-                <th className="py-2.5 px-4 font-medium">Status</th>
-                <th className="py-2.5 px-4 font-medium">Assigned Work</th>
-                <th className="py-2.5 px-4 font-medium text-right">Actions</th>
+                <th className="py-2.5 px-4 font-semibold">Employee ID & Name</th>
+                <th className="py-2.5 px-4 font-semibold">Department & Designation</th>
+                <th className="py-2.5 px-4 font-semibold">Contact (Phone & Email)</th>
+                <th className="py-2.5 px-4 font-semibold">Type & Joining</th>
+                <th className="py-2.5 px-4 font-semibold">Status</th>
+                <th className="py-2.5 px-4 font-semibold">Assigned Work</th>
+                <th className="py-2.5 px-4 font-semibold text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7E5DE]">
+            <tbody className="divide-y divide-slate-100">
               {staffMembers.map((staff) => (
-                <tr key={staff.id} className="hover:bg-[#FAF9F5] transition-colors">
+                <tr key={staff.id} className="hover:bg-slate-50/80 transition-colors">
                   <td className="py-3 px-4">
                     <Link
                       href={`/staff/${staff.id}`}
-                      className="font-medium text-[#111210] hover:text-[#405B48]"
+                      className="font-bold text-slate-900 hover:text-blue-600 flex items-center gap-2"
                     >
-                      {staff.name}
+                      <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs flex-shrink-0">
+                        {staff.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <div>{staff.name}</div>
+                        <div className="text-[10px] text-blue-600 font-semibold font-mono">
+                          {staff.employeeProfile?.employeeId || "EMP-LEGACY"}
+                        </div>
+                      </div>
                     </Link>
-                    <div className="text-[11px] text-[#4B4D46]">
-                      {staff.jobTitle || "Agency Staff"}
+                  </td>
+
+                  <td className="py-3 px-4">
+                    <div className="font-medium text-slate-800">
+                      {staff.employeeProfile?.designation || staff.jobTitle || "Staff"}
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      {staff.employeeProfile?.department || "General Agency"}
                     </div>
                   </td>
 
-                  <td className="py-3 px-4 text-[#4B4D46]">{staff.email}</td>
-                  <td className="py-3 px-4 text-[#4B4D46]">{staff.phone || "-"}</td>
                   <td className="py-3 px-4">
-                    <span className="text-[11px] font-medium text-[#111210] bg-[#F2F0EB] px-2 py-0.5 rounded border border-[#E7E5DE]">
-                      {staff.role}
-                    </span>
+                    <div className="text-slate-800">{staff.phone || "-"}</div>
+                    <div className="text-[11px] text-slate-400">{staff.email}</div>
+                  </td>
+
+                  <td className="py-3 px-4">
+                    <div className="text-slate-800">
+                      {staff.employeeProfile?.employeeType || "Permanent"}
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      {staff.employeeProfile?.dateOfJoining
+                        ? formatDate(staff.employeeProfile.dateOfJoining)
+                        : formatDate(staff.createdAt)}
+                    </div>
                   </td>
 
                   <td className="py-3 px-4">
                     <StatusBadge status={staff.status} />
                   </td>
 
-                  <td className="py-3 px-4 text-[#4B4D46] text-[11px]">
-                    {staff._count.assignedLeads} leads &bull; {staff._count.assignedDeals} deals &bull; {staff._count.assignedTasks} tasks
+                  <td className="py-3 px-4 text-slate-500 text-[11px]">
+                    <span className="font-semibold text-slate-700">{staff._count.assignedLeads}</span> leads &bull;{" "}
+                    <span className="font-semibold text-slate-700">{staff._count.assignedDeals}</span> deals &bull;{" "}
+                    <span className="font-semibold text-slate-700">{staff._count.assignedTasks}</span> tasks
                   </td>
 
                   <td className="py-3 px-4 text-right space-x-2">
                     <Link
                       href={`/staff/${staff.id}`}
-                      className="text-xs text-[#405B48] hover:text-[#344A3A] font-medium"
+                      className="text-xs text-blue-600 hover:text-blue-800 font-semibold"
                     >
-                      Activity
+                      Profile &bull; Activity
                     </Link>
                     <button
                       onClick={() => handleToggleStatus(staff)}
-                      className="text-[11px] text-[#4B4D46] hover:text-[#A5423B] transition cursor-pointer"
+                      className="text-[11px] text-slate-400 hover:text-rose-600 transition cursor-pointer"
                     >
                       {staff.status === "ACTIVE" ? "Deactivate" : "Activate"}
                     </button>
@@ -157,109 +148,15 @@ export function StaffManagementClient({ staffMembers }: { staffMembers: any[] })
         </div>
       </div>
 
-      {/* Add Staff Account Modal */}
-      {showModal && (
-        <Modal isOpen={showModal} onClose={() => setShowModal(false)} maxWidth="max-w-md">
-          <div className="p-5 space-y-4">
-            <h3 className="text-sm font-medium text-[#111210]">Add Staff Member</h3>
-
-            <form onSubmit={handleCreateStaff} className="space-y-3 text-xs">
-              <div>
-                <label className="block text-[#4B4D46] font-medium mb-1">Full Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Rahul Patil"
-                  className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-1.5 text-[#111210] focus:outline-none focus:border-[#405B48] focus:bg-white"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[#4B4D46] font-medium mb-1">
-                    Email (Login ID) *
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="staff@agency.com"
-                    className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-1.5 text-[#111210] focus:outline-none focus:border-[#405B48] focus:bg-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[#4B4D46] font-medium mb-1">
-                    Initial Password *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-1.5 text-[#111210] focus:outline-none focus:border-[#405B48] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[#4B4D46] font-medium mb-1">Phone Number</label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98000 00000"
-                    className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-1.5 text-[#111210] focus:outline-none focus:border-[#405B48] focus:bg-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[#4B4D46] font-medium mb-1">Job Title</label>
-                  <input
-                    type="text"
-                    value={jobTitle}
-                    onChange={(e) => setJobTitle(e.target.value)}
-                    placeholder="e.g. Sales Executive"
-                    className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-1.5 text-[#111210] focus:outline-none focus:border-[#405B48] focus:bg-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[#4B4D46] font-medium mb-1">Role Permission</label>
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  className="w-full bg-[#FAF9F5] border border-[#E7E5DE] rounded px-3 py-1.5 text-[#111210] focus:outline-none focus:border-[#405B48]"
-                >
-                  <option value="STAFF">Staff (Assigned properties, leads, tasks)</option>
-                  <option value="OWNER">Owner / Principal (Full agency access)</option>
-                </select>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E7E5DE]">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-3 py-1.5 rounded border border-[#E7E5DE] text-[#4B4D46] hover:bg-[#FAF9F5]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="px-3.5 py-1.5 rounded text-white bg-[#405B48] hover:bg-[#344A3A] font-medium cursor-pointer"
-                >
-                  {loading ? "Creating..." : "Create Account"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </Modal>
+      {/* Comprehensive 10-Step Add Staff Modal */}
+      {showAddModal && (
+        <AddStaffModal
+          isOpen={showAddModal}
+          onClose={() => setShowAddModal(false)}
+          onSuccess={() => {
+            router.refresh();
+          }}
+        />
       )}
     </div>
   );

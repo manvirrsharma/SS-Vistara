@@ -275,6 +275,7 @@ model User {
   performedAssignments     LeadAssignmentHistory[] @relation("AssignedByHistory")
   deliveredProjectDetails  ProjectDeliveryLog[]    @relation("UserDeliveryLogs")
   integrationAuditEvents   IntegrationEvent[]      @relation("UserIntegrationAudit")
+  employeeProfile          EmployeeProfile?
 }
 
 model Project {
@@ -936,4 +937,103 @@ model ActivityLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@index([userId])
+}
+
+model EmployeeProfile {
+  id                    String    @id @default(uuid())
+  userId                String    @unique
+  employeeId            String    @unique // Auto-generated e.g. EMP-001
+
+  // 1. Personal Details
+  photoUrl              String?
+  dob                   DateTime?
+  gender                String?   // Male / Female / Other
+  whatsappNumber        String?
+  aadhaarNumber         String?
+  panNumber             String?
+  maritalStatus         String?   // Single / Married / Other
+  bloodGroup            String?
+
+  // 2. Address Details
+  currentAddress        String?
+  permanentAddress      String?
+  cityVillage           String?
+  taluka                String?
+  district              String?
+  state                 String?
+  pincode               String?
+
+  // 3. Employment Details
+  dateOfJoining         DateTime?
+  department            String?
+  designation           String?
+  employeeType          String?   // Permanent / Temporary / Intern
+  reportingManager      String?
+  workLocation          String?
+  employmentStatus      String?   @default("Active") // Active / Inactive / Resigned
+  probationPeriod       String?
+  salaryStructure       String?
+
+  // 4. Education Details
+  highestQualification  String?
+  collegeUniversity     String?
+  passingYear           String?
+  additionalSkills      String?
+  computerKnowledge     String?
+  languagesKnown        String?
+
+  // 5. Experience Details
+  experienceType        String?   // Fresher / Experienced
+  previousCompany       String?
+  previousDesignation   String?
+  totalExperience       String?
+  lastSalary            String?
+  reasonForLeaving      String?
+
+  // 6. Bank Details
+  accountHolderName     String?
+  bankName              String?
+  accountNumber         String?
+  ifscCode              String?
+  branchName            String?
+
+  // 7. Emergency Contact
+  emergencyContactName  String?
+  emergencyRelation     String?
+  emergencyPhone        String?
+  emergencyAddress      String?
+
+  // 8. Documents Upload
+  aadhaarDocUrl         String?
+  panDocUrl             String?
+  resumeDocUrl          String?
+  educationDocUrl       String?
+  experienceDocUrl      String?
+  photoDocUrl           String?
+  bankProofDocUrl       String?
+
+  // 9. Company Use
+  idCardNumber          String?
+  loginUsername         String?
+  monthlySalary         Decimal?  @db.Decimal(12, 2)
+  incentiveStructure    String?
+  attendanceType        String?   // Biometric / Mobile / Manual
+  leaveBalance          Int?      @default(12)
+  joiningLetterUrl      String?
+  agreementNdaUrl       String?
+  remarks               String?
+
+  // 10. Additional HR Fields / Meta
+  warningHistory        String?
+  resignationDetails    String?
+  exitDate              DateTime?
+  extraHrData           Json?     // For arbitrary extra HR records, reports & logs
+
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([employmentStatus])
 }
