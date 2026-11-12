@@ -26,6 +26,14 @@ import {
   DollarSign,
   PieChart as PieIcon,
   MessageCircle,
+  Upload,
+  Video,
+  Image as ImageIcon,
+  Link2,
+  ExternalLink,
+  Trash2,
+  Play,
+  X,
 } from "lucide-react";
 
 interface Flat {
@@ -63,6 +71,121 @@ export function PropertyViewClient({
   >("inventory_chart");
 
   const [selectedFlat, setSelectedFlat] = useState<Flat | null>(null);
+
+  // Images, Videos and Google Drive links state
+  const [images, setImages] = useState<string[]>(
+    Array.isArray(property.images) && property.images.length > 0
+      ? property.images
+      : [
+          "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80",
+          "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",
+          "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80",
+        ]
+  );
+  const [videos, setVideos] = useState<string[]>(
+    Array.isArray(property.videos) ? property.videos : []
+  );
+  const [driveLinks, setDriveLinks] = useState<string[]>(
+    Array.isArray(property.driveLinks) ? property.driveLinks : []
+  );
+
+  const [newDriveInput, setNewDriveInput] = useState("");
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [activeVideoModal, setActiveVideoModal] = useState<string | null>(null);
+
+  // Sync media updates to API
+  const persistMedia = async (
+    nextImages: string[],
+    nextVideos: string[],
+    nextDriveLinks: string[]
+  ) => {
+    try {
+      await fetch(`/api/properties/${property.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          images: nextImages,
+          videos: nextVideos,
+          driveLinks: nextDriveLinks,
+        }),
+      });
+    } catch (err) {
+      console.error("Failed to sync media updates:", err);
+    }
+  };
+
+  const handleMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>, type: "image" | "video") => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setUploadingMedia(true);
+    try {
+      const uploadedUrls: string[] = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("title", `${property.name}_${file.name}`);
+        formData.append("propertyId", property.id);
+
+        const res = await fetch("/api/documents/upload", {
+          method: "POST",
+          body: formData,
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to upload file");
+
+        const url = `/api/documents/download?key=${encodeURIComponent(data.document.storageKey)}`;
+        uploadedUrls.push(url);
+      }
+
+      if (type === "image") {
+        const updated = [...uploadedUrls, ...images];
+        setImages(updated);
+        await persistMedia(updated, videos, driveLinks);
+      } else {
+        const updated = [...uploadedUrls, ...videos];
+        setVideos(updated);
+        await persistMedia(images, updated, driveLinks);
+      }
+    } catch (err: any) {
+      alert("Media upload error: " + err.message);
+    } finally {
+      setUploadingMedia(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleAddDriveLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDriveInput.trim()) return;
+
+    const trimmed = newDriveInput.trim();
+    const updated = [trimmed, ...driveLinks];
+    setDriveLinks(updated);
+    setNewDriveInput("");
+    await persistMedia(images, videos, updated);
+  };
+
+  const handleRemoveImage = async (idx: number) => {
+    const updated = images.filter((_, i) => i !== idx);
+    setImages(updated);
+    await persistMedia(updated, videos, driveLinks);
+  };
+
+  const handleRemoveVideo = async (idx: number) => {
+    const updated = videos.filter((_, i) => i !== idx);
+    setVideos(updated);
+    await persistMedia(images, updated, driveLinks);
+  };
+
+  const handleRemoveDriveLink = async (idx: number) => {
+    const updated = driveLinks.filter((_, i) => i !== idx);
+    setDriveLinks(updated);
+    await persistMedia(images, videos, updated);
+  };
 
   const flats: Flat[] = (property.flats || []).map((f: any) => ({
     id: f.id,
@@ -216,10 +339,10 @@ export function PropertyViewClient({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
           {/* Left: Building Image with RERA Badge */}
           <div className="lg:col-span-3">
-            <div className="relative rounded-xl overflow-hidden aspect-[4/3] bg-gradient-to-tr from-slate-800 via-slate-700 to-slate-600 shadow-md">
+            <div className="relative rounded-xl overflow-hidden aspect-[4/3] bg-gradient-to-tr from-slate-800 via-slate-700 to-slate-600 shadow-md group">
               <img
                 src={
-                  property.images?.[0] ||
+                  images[0] ||
                   "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80"
                 }
                 alt={property.name}
@@ -229,6 +352,14 @@ export function PropertyViewClient({
                 <CheckCircle2 className="w-3 h-3 text-emerald-300" />
                 <span>RERA Approved</span>
               </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("photos_videos")}
+                className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-bold gap-1.5 transition cursor-pointer"
+              >
+                <Eye className="w-4 h-4" />
+                <span>Manage Photos & Videos</span>
+              </button>
             </div>
           </div>
 
@@ -897,22 +1028,213 @@ export function PropertyViewClient({
         </div>
       )}
 
-      {/* TAB 5: PHOTOS & VIDEOS */}
+      {/* TAB 5: PHOTOS & VIDEOS (With Real Upload, Video Player & Google Drive Links) */}
       {activeTab === "photos_videos" && (
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 space-y-4">
-          <h3 className="font-bold text-sm text-slate-900">
-            Property Gallery & Walkthrough Media
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {[
-              "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=800&q=80",
-              "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",
-              "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80",
-            ].map((img, i) => (
-              <div key={i} className="rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100">
-                <img src={img} alt="Gallery" className="w-full h-full object-cover" />
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <h3 className="font-bold text-base text-slate-900 tracking-tight">
+                Property Gallery, Walkthrough Videos & Drive Links
+              </h3>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Upload real site photos, property walkthrough video clips, or paste Google Drive folders
+              </p>
+            </div>
+
+            {/* Quick Upload Buttons */}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition shadow-xs cursor-pointer">
+                <ImageIcon className="w-4 h-4" />
+                <span>Upload Photos</span>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  onChange={(e) => handleMediaUpload(e, "image")}
+                  className="hidden"
+                />
+              </label>
+
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition shadow-xs cursor-pointer">
+                <Video className="w-4 h-4" />
+                <span>Upload Videos</span>
+                <input
+                  type="file"
+                  multiple
+                  accept="video/*"
+                  onChange={(e) => handleMediaUpload(e, "video")}
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
+
+          {uploadingMedia && (
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-700 font-semibold flex items-center gap-2 animate-pulse">
+              <Upload className="w-4 h-4 animate-bounce" />
+              <span>Uploading media file to agency storage, please wait...</span>
+            </div>
+          )}
+
+          {/* Section A: Google Drive & Cloud Links */}
+          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                <Link2 className="w-4 h-4 text-blue-600" />
+                <span>Google Drive / Cloud Folder Links ({driveLinks.length})</span>
               </div>
-            ))}
+            </div>
+
+            <form onSubmit={handleAddDriveLink} className="flex gap-2">
+              <input
+                type="url"
+                required
+                value={newDriveInput}
+                onChange={(e) => setNewDriveInput(e.target.value)}
+                placeholder="https://drive.google.com/drive/folders/... or Dropbox link"
+                className="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Link</span>
+              </button>
+            </form>
+
+            {driveLinks.length > 0 && (
+              <div className="space-y-1.5 pt-1">
+                {driveLinks.map((link, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2.5 rounded-lg bg-white border border-slate-200 flex items-center justify-between gap-3 text-xs"
+                  >
+                    <a
+                      href={link}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold text-blue-600 hover:text-blue-800 hover:underline truncate flex items-center gap-1.5"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span className="truncate">{link}</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveDriveLink(idx)}
+                      className="text-slate-400 hover:text-rose-600 p-1 transition"
+                      title="Remove link"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Section B: Property Walkthrough Videos */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <Video className="w-4 h-4 text-indigo-600" />
+                <span>Site Walkthrough Videos ({videos.length})</span>
+              </h4>
+            </div>
+
+            {videos.length === 0 ? (
+              <div className="py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                No video files uploaded yet. Click &ldquo;Upload Videos&rdquo; above to attach site drone footage, flat interior tours, or sample videos.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                {videos.map((vidUrl, idx) => (
+                  <div
+                    key={idx}
+                    className="group relative rounded-xl overflow-hidden border border-slate-200 aspect-video bg-black flex items-center justify-center shadow-xs"
+                  >
+                    <video src={vidUrl} className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => setActiveVideoModal(vidUrl)}
+                      className="absolute inset-0 bg-black/40 flex items-center justify-center text-white transition hover:bg-black/20 cursor-pointer"
+                    >
+                      <div className="w-12 h-12 rounded-full bg-white/90 text-blue-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                        <Play className="w-5 h-5 ml-0.5" />
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveVideo(idx)}
+                      className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/60 text-white hover:bg-rose-600 transition"
+                      title="Delete video"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Section C: Property Images & Photo Gallery */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <ImageIcon className="w-4 h-4 text-blue-600" />
+                <span>Photos & Elevation Gallery ({images.length})</span>
+              </h4>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {images.map((imgUrl, idx) => (
+                <div
+                  key={idx}
+                  className="group relative rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100 shadow-xs"
+                >
+                  <img src={imgUrl} alt={`Property image ${idx + 1}`} className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-2 transition">
+                    <a
+                      href={imgUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-1.5 rounded-lg bg-white/90 text-slate-800 hover:bg-white transition"
+                      title="View full"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage(idx)}
+                      className="p-1.5 rounded-lg bg-white/90 text-rose-600 hover:bg-rose-50 transition"
+                      title="Delete image"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Video Lightbox Modal */}
+      {activeVideoModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setActiveVideoModal(null);
+          }}
+        >
+          <div className="relative w-full max-w-3xl bg-black rounded-2xl overflow-hidden shadow-2xl">
+            <button
+              onClick={() => setActiveVideoModal(null)}
+              className="absolute top-3 right-3 z-10 p-2 rounded-full bg-black/60 text-white hover:bg-rose-600 transition"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <video src={activeVideoModal} controls autoPlay className="w-full aspect-video" />
           </div>
         </div>
       )}

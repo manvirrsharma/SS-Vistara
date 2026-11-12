@@ -377,6 +377,9 @@ model Property {
   description      String?
   notes            String?
   assignedToId     String?
+  images           String[]       @default([])
+  videos           String[]       @default([])
+  driveLinks       String[]       @default([])
 
   exclusiveSellingActive  Boolean   @default(false)
   exclusiveAgreementStart DateTime?

@@ -18,10 +18,23 @@ export async function saveFile(
   const uploadDir = await ensureUploadDir();
   const fileExt = path.extname(originalFilename).toLowerCase();
   
-  // Validate allowed extensions
-  const allowedExtensions = [".pdf", ".jpg", ".jpeg", ".png", ".webp"];
+  // Validate allowed extensions (including videos)
+  const allowedExtensions = [
+    ".pdf",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".webp",
+    ".mp4",
+    ".mov",
+    ".webm",
+    ".avi",
+    ".mkv",
+  ];
   if (!allowedExtensions.includes(fileExt)) {
-    throw new Error("Invalid file type. Only PDF, JPG, PNG, and WebP are allowed.");
+    throw new Error(
+      "Invalid file type. Only PDF, JPG, PNG, WebP and video files (.mp4, .mov, .webm, .avi, .mkv) are allowed."
+    );
   }
 
   const uniqueId = crypto.randomUUID();
