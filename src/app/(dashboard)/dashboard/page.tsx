@@ -9,7 +9,7 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) return null;
 
-  const isOwner = user.role === "OWNER";
+  const isOwner = user.role === "OWNER" || user.role === "ADMIN" || user.role === "SUPER_ADMIN";
   const now = new Date();
   const currentMonth = now.getMonth() + 1;
   const currentYear = now.getFullYear();
@@ -152,6 +152,8 @@ export default async function DashboardPage() {
     tasksCount,
     rentalsCount,
     expensesAggregate,
+    allProjects,
+    allUsers,
   ] = await Promise.all([
     prisma.user.count({ where: { status: "ACTIVE" } }),
     prisma.property.count(),
@@ -163,6 +165,15 @@ export default async function DashboardPage() {
     prisma.task.count(isOwner ? undefined : { where: { assignedToId: user.id } }),
     prisma.rentalAgreement.count({ where: { status: "ACTIVE" } }),
     prisma.expense.aggregate({ _sum: { amount: true }, _count: { id: true } }),
+    prisma.project.findMany({
+      select: { id: true, name: true, code: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.user.findMany({
+      where: { status: "ACTIVE" },
+      select: { id: true, name: true, role: true, email: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
   const featureFigures = {
@@ -181,7 +192,12 @@ export default async function DashboardPage() {
 
   return (
     <DashboardOverviewClient
-      userName={user.name}
+      user={{
+        id: user.id,
+        name: user.name,
+        role: user.role,
+        email: user.email,
+      }}
       isOwner={isOwner}
       availablePropertiesCount={availablePropertiesCount}
       openLeadsCount={openLeadsCount}
@@ -189,6 +205,8 @@ export default async function DashboardPage() {
       outstandingRent={outstandingRent}
       funnelSteps={funnelStepsData}
       featureFigures={featureFigures}
+      projects={allProjects}
+      usersList={allUsers}
       pendingFollowUps={pendingFollowUpsRaw.map((f) => ({
         id: f.id,
         description: f.description,
