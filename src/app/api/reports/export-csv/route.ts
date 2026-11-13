@@ -18,7 +18,23 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const type = searchParams.get("type") || "summary"; // 'summary' | 'expenses'
+    const type = searchParams.get("type") || "summary"; // 'summary' | 'expenses' | 'sample_template'
+
+    // 1b. Sample Lead Import Template Download
+    if (type === "sample_template") {
+      const templateCsv =
+        "Visit Date,Flat / Plot,Name,Mobile Number,Budget,Requirement & Remark,Project,Lead Source,City,Profession,Enquiry Date\n" +
+        "07-11-2026,3 BHK,Khune,+91 8390232383,7000000,70 लाखांमध्ये संपर्क येणार असे बोलले आहे,Padmanabha Residency,Facebook,Nanded,JOB,18-10-2026\n" +
+        "07-11-2026,3 BHK,Ratnakar Phulari,+91 9881547440,8500000,Final 2nd floor almost closed,Padmanabha Residency,Shivani Kautha,Nanded,Teacher,30-10-2026\n" +
+        "08-11-2026,2 BHK,Prashant Ramesh Suryakar,+91 7276761173,5500000,मी आणि माझी wife येणार आहे,Vedant Nagar,Shruti FB,Nanded,Business,25-10-2026\n";
+
+      return new NextResponse(templateCsv, {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="leads_import_template.csv"',
+        },
+      });
+    }
 
     // 2. Dedicated Expense CSV Export with Scoping Enforcement
     if (type === "expenses") {
