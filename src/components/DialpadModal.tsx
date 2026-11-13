@@ -167,3 +167,4 @@ export function DialpadModal({ isOpen, onClose, onStartCall }: DialpadModalProps
     </div>
   );
 }
+
