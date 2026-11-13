@@ -312,10 +312,10 @@ export function LeadImportWorkspaceClient({
         </div>
 
         {/* Right Section (9 Cols): Dropzone, Upload Details, and Auto Validation Summary */}
-        <div className="lg:col-span-9 space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+        <div className="lg:col-span-9 space-y-4 min-w-0">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch">
             {/* Drag & Drop Zone (5 Cols) */}
-            <div className="md:col-span-5 bg-white rounded-2xl border-2 border-dashed border-slate-300 p-5 flex flex-col items-center justify-center text-center space-y-3 hover:border-blue-400 transition bg-slate-50/30">
+            <div className="md:col-span-5 bg-white rounded-2xl border-2 border-dashed border-slate-300 p-5 flex flex-col items-center justify-center text-center space-y-2.5 hover:border-blue-400 transition bg-slate-50/30">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -349,61 +349,72 @@ export function LeadImportWorkspaceClient({
               )}
             </div>
 
-            {/* Upload File Details (3.5 Cols) */}
-            <div className="md:col-span-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 flex flex-col justify-between">
+            {/* Upload File Details (3 Cols) */}
+            <div className="md:col-span-3 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-3.5 flex flex-col justify-between">
               <div className="pb-2 border-b border-slate-100">
                 <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <FileText className="w-4 h-4 text-blue-600" />
-                  Upload File Details
+                  <FileText className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                  <span>Upload File Details</span>
                 </h3>
               </div>
-              <div className="space-y-2 text-xs py-2 text-slate-700">
-                <div className="flex justify-between">
-                  <span className="text-slate-500">File Name</span>
-                  <strong className="text-slate-900 tabular-nums">: Leads_Nov_01_2026.xlsx</strong>
+              <div className="space-y-1.5 text-[11px] py-1.5 text-slate-700">
+                <div className="flex flex-col">
+                  <span className="text-slate-400 text-[10px]">File Name</span>
+                  <span className="text-slate-900 font-bold truncate">Leads_Nov_01_2026.xlsx</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Upload Folder</span>
-                  <strong className="text-slate-900 tabular-nums">: Nanded Project Leads</strong>
+                <div className="flex flex-col">
+                  <span className="text-slate-400 text-[10px]">Upload Folder</span>
+                  <span className="text-slate-900 font-bold truncate">Nanded Project Leads</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Upload Date</span>
-                  <strong className="text-slate-900 tabular-nums">: 01-Nov-2026, 11:20 AM</strong>
+                <div className="flex flex-col">
+                  <span className="text-slate-400 text-[10px]">Upload Date</span>
+                  <span className="text-slate-900 font-bold">01-Nov-2026, 11:20 AM</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Total Rows</span>
-                  <strong className="text-slate-900 tabular-nums">: 1,500</strong>
+                <div className="flex justify-between items-center pt-1 border-t border-slate-100">
+                  <span className="text-slate-500 font-semibold">Total Rows</span>
+                  <strong className="text-slate-900 font-black tabular-nums">1,500</strong>
                 </div>
               </div>
             </div>
 
-            {/* Upload Summary (Auto Validation) (3.5 Cols) */}
-            <div className="md:col-span-3.5 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-4 flex flex-col justify-between">
+            {/* Upload Summary (Auto Validation) (4 Cols) */}
+            <div className="md:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-3.5 flex flex-col justify-between">
               <div className="pb-2 border-b border-slate-100">
                 <h3 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Upload Summary (Auto Validation)
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                  <span>Upload Summary (Auto Validation)</span>
                 </h3>
               </div>
-              <div className="grid grid-cols-4 gap-2 text-center pt-2">
-                <div className="p-2 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 mx-auto mb-1" />
-                  <div className="text-base font-black text-slate-900 tabular-nums">1,386</div>
+              <div className="grid grid-cols-2 gap-2 pt-1.5">
+                <div className="p-2 rounded-xl bg-emerald-50/80 border border-emerald-200 text-center">
+                  <div className="flex items-center justify-center gap-1 mb-0.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-base font-black text-slate-900 tabular-nums">1,386</span>
+                  </div>
                   <div className="text-[10px] font-bold text-emerald-800">Valid Leads</div>
                 </div>
-                <div className="p-2 rounded-xl bg-amber-50/70 border border-amber-200/80">
-                  <Users className="w-4 h-4 text-amber-600 mx-auto mb-1" />
-                  <div className="text-base font-black text-slate-900 tabular-nums">74</div>
+
+                <div className="p-2 rounded-xl bg-amber-50/80 border border-amber-200 text-center">
+                  <div className="flex items-center justify-center gap-1 mb-0.5">
+                    <Users className="w-3.5 h-3.5 text-amber-600" />
+                    <span className="text-base font-black text-slate-900 tabular-nums">74</span>
+                  </div>
                   <div className="text-[10px] font-bold text-amber-800">Duplicate</div>
                 </div>
-                <div className="p-2 rounded-xl bg-rose-50/70 border border-rose-200/80">
-                  <XCircle className="w-4 h-4 text-rose-600 mx-auto mb-1" />
-                  <div className="text-base font-black text-slate-900 tabular-nums">18</div>
+
+                <div className="p-2 rounded-xl bg-rose-50/80 border border-rose-200 text-center">
+                  <div className="flex items-center justify-center gap-1 mb-0.5">
+                    <XCircle className="w-3.5 h-3.5 text-rose-600" />
+                    <span className="text-base font-black text-slate-900 tabular-nums">18</span>
+                  </div>
                   <div className="text-[10px] font-bold text-rose-800">Invalid Numbers</div>
                 </div>
-                <div className="p-2 rounded-xl bg-purple-50/70 border border-purple-200/80">
-                  <AlertTriangle className="w-4 h-4 text-purple-600 mx-auto mb-1" />
-                  <div className="text-base font-black text-slate-900 tabular-nums">22</div>
+
+                <div className="p-2 rounded-xl bg-purple-50/80 border border-purple-200 text-center">
+                  <div className="flex items-center justify-center gap-1 mb-0.5">
+                    <AlertTriangle className="w-3.5 h-3.5 text-purple-600" />
+                    <span className="text-base font-black text-slate-900 tabular-nums">22</span>
+                  </div>
                   <div className="text-[10px] font-bold text-purple-800">Incomplete Data</div>
                 </div>
               </div>
