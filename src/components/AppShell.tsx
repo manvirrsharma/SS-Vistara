@@ -28,6 +28,7 @@ import {
 import { cn } from "@/lib/utils";
 import { DialpadModal } from "@/components/DialpadModal";
 import { NativeCallModal, NativeCallSession } from "@/components/NativeCallModal";
+import { LiveKitCallModal } from "@/components/LiveKitCallModal";
 
 import { Role } from "@prisma/client";
 
@@ -50,6 +51,8 @@ export function AppShell({ children, user }: AppShellProps) {
   const [dialpadOpen, setDialpadOpen] = useState(false);
   const [activeCallSession, setActiveCallSession] = useState<NativeCallSession | null>(null);
   const [activeCallOpen, setActiveCallOpen] = useState(false);
+  const [liveKitCallSession, setLiveKitCallSession] = useState<{ name: string; phone: string } | null>(null);
+  const [liveKitCallOpen, setLiveKitCallOpen] = useState(false);
   const { t } = useLanguage();
 
   const isItemActive = (href: string) => {
@@ -397,14 +400,39 @@ export function AppShell({ children, user }: AppShellProps) {
       <DialpadModal
         isOpen={dialpadOpen}
         onClose={() => setDialpadOpen(false)}
-        onStartCall={({ name, phone }) => {
-          setActiveCallSession({
-            name,
-            phone,
-          });
-          setActiveCallOpen(true);
+        onStartCall={({ name, phone, mode }) => {
+          if (mode === "INTERNET_LIVEKIT") {
+            setLiveKitCallSession({ name, phone });
+            setLiveKitCallOpen(true);
+          } else {
+            setActiveCallSession({
+              name,
+              phone,
+            });
+            setActiveCallOpen(true);
+          }
         }}
       />
+
+      {/* In-Dashboard LiveKit Voice Call with Recording */}
+      {liveKitCallOpen && liveKitCallSession && (
+        <LiveKitCallModal
+          isOpen={liveKitCallOpen}
+          leadId=""
+          leadName={liveKitCallSession.name}
+          leadPhone={liveKitCallSession.phone}
+          agentName={user.name || "EstateCore Agent"}
+          onClose={() => {
+            setLiveKitCallOpen(false);
+            setLiveKitCallSession(null);
+          }}
+          onCallEnded={(_dur, recUrl) => {
+            if (recUrl) {
+              console.log("Recorded call URL:", recUrl);
+            }
+          }}
+        />
+      )}
 
       {/* Global Call & Outcome Logger Modal */}
       <NativeCallModal

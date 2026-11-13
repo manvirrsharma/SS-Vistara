@@ -921,13 +921,17 @@ export function CallingWorkspaceClient({
       <DialpadModal
         isOpen={dialpadOpen}
         onClose={() => setDialpadOpen(false)}
-        onStartCall={({ name, phone }) => {
-          setNativeCallSession({
-            leadId: activeLead?.id,
-            name,
-            phone,
-          });
-          setNativeCallOpen(true);
+        onStartCall={({ name, phone, mode }) => {
+          if (mode === "INTERNET_LIVEKIT") {
+            setLiveKitCallOpen(true);
+          } else {
+            setNativeCallSession({
+              leadId: activeLead?.id,
+              name,
+              phone,
+            });
+            setNativeCallOpen(true);
+          }
         }}
       />
     </div>
