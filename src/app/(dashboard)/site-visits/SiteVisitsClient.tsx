@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Modal } from "@/components/Modal";
 import Link from "next/link";
+import { NativeCallModal, NativeCallSession } from "@/components/NativeCallModal";
 import {
   MapPin,
   Calendar,
@@ -108,6 +109,10 @@ export function SiteVisitsClient({
   const [newMeetingPoint, setNewMeetingPoint] = useState("");
   const [newNotes, setNewNotes] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+
+  // Native Click-to-Call Modal state
+  const [nativeCallSession, setNativeCallSession] = useState<NativeCallSession | null>(null);
+  const [nativeCallOpen, setNativeCallOpen] = useState(false);
 
   // KPI figures matching user design reference
   const totalScheduled = 286;
@@ -830,13 +835,21 @@ export function SiteVisitsClient({
                     </td>
                     <td className="py-2.5 px-2 text-center">
                       <div className="flex items-center justify-center gap-2">
-                        <a
-                          href={`tel:${item.phone}`}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNativeCallSession({
+                              name: item.customer,
+                              phone: item.phone,
+                              project: item.project,
+                            });
+                            setNativeCallOpen(true);
+                          }}
                           className="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center hover:bg-emerald-100 transition"
-                          title="Call Customer"
+                          title="Call Customer (SIM / Phone Link)"
                         >
                           <PhoneCall className="w-3.5 h-3.5" />
-                        </a>
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
@@ -1249,6 +1262,19 @@ export function SiteVisitsClient({
           </div>
         </Modal>
       )}
+
+      {/* Native SIM / Phone Link Click-to-Call Modal */}
+      <NativeCallModal
+        session={nativeCallSession}
+        isOpen={nativeCallOpen}
+        onClose={() => {
+          setNativeCallOpen(false);
+          setNativeCallSession(null);
+        }}
+        onCallLogged={() => {
+          router.refresh();
+        }}
+      />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { PageHeader } from "@/components/StatusBadge";
 import {
@@ -22,6 +23,7 @@ import {
   Radio,
 } from "lucide-react";
 import { LiveKitCallModal } from "@/components/LiveKitCallModal";
+import { NativeCallModal, NativeCallSession } from "@/components/NativeCallModal";
 
 interface Project {
   id: string;
@@ -113,6 +115,7 @@ export function CallingWorkspaceClient({
   currentUserRole,
   initialSelectedLeadId,
 }: Props) {
+  const router = useRouter();
   const [leads, setLeads] = useState<LeadRecord[]>(initialLeads);
   const [selectedLeadId, setSelectedLeadId] = useState<string>(
     initialSelectedLeadId || initialLeads[0]?.id || ""
@@ -146,6 +149,8 @@ export function CallingWorkspaceClient({
   const [customerRemarks, setCustomerRemarks] = useState("");
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>([]);
   const [liveKitCallOpen, setLiveKitCallOpen] = useState(false);
+  const [nativeCallSession, setNativeCallSession] = useState<NativeCallSession | null>(null);
+  const [nativeCallOpen, setNativeCallOpen] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [formMsg, setFormMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -468,22 +473,31 @@ export function CallingWorkspaceClient({
                     <>
                       <button
                         type="button"
+                        onClick={() => {
+                          setNativeCallSession({
+                            leadId: activeLead.id,
+                            name: activeLead.contact.name,
+                            phone: activeLead.contact.phone,
+                            stage: activeLead.stage,
+                          });
+                          setNativeCallOpen(true);
+                        }}
+                        className="inline-flex items-center px-3 py-2 text-xs font-semibold text-emerald-800 border border-emerald-200 rounded-lg bg-emerald-50 hover:bg-emerald-100 transition shadow-2xs cursor-pointer"
+                        title="Click-to-Call via SIM / Phone Link"
+                      >
+                        <PhoneCall className="w-3.5 h-3.5 mr-1.5 text-emerald-700" />
+                        <span>SIM Call ({activeLead.contact.phone})</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => setLiveKitCallOpen(true)}
-                        className="inline-flex items-center px-4 py-2 text-xs font-semibold text-white bg-[#405B48] hover:bg-[#344A3A] rounded shadow-sm btn-3d-primary transition active:scale-95 cursor-pointer"
+                        className="inline-flex items-center px-3 py-2 text-xs font-semibold text-white bg-[#405B48] hover:bg-[#344A3A] rounded-lg shadow-2xs btn-3d-primary transition active:scale-95 cursor-pointer"
                         title="Start HD Internet Call"
                       >
                         <Radio className="w-3.5 h-3.5 mr-1.5 text-emerald-300 animate-pulse" />
                         <span>Internet Call</span>
                       </button>
-
-                      <a
-                        href={`tel:${activeLead.contact.phone}`}
-                        className="inline-flex items-center px-3 py-2 text-xs font-medium text-[#4B4D46] hover:text-[#111210] border border-[#E7E5DE] rounded bg-white hover:bg-[#FAF9F5] transition"
-                        title="Direct Phone Dialer"
-                      >
-                        <PhoneCall className="w-3.5 h-3.5 mr-1 text-[#63655D]" />
-                        <span>Dialer ({activeLead.contact.phone})</span>
-                      </a>
                     </>
                   )}
 
@@ -516,6 +530,26 @@ export function CallingWorkspaceClient({
                   }}
                 />
               )}
+
+              {/* Native SIM / Phone Link Click-to-Call Modal */}
+              <NativeCallModal
+                session={nativeCallSession}
+                isOpen={nativeCallOpen}
+                onClose={() => {
+                  setNativeCallOpen(false);
+                  setNativeCallSession(null);
+                }}
+                onCallLogged={(data) => {
+                  if (data?.notes) {
+                    setNotes((prev) => (prev ? `${prev}\n${data.notes}` : data.notes));
+                  }
+                  if (data?.outcome) {
+                    setOutcome(data.outcome);
+                  }
+                  // Refresh lead details
+                  router.refresh();
+                }}
+              />
 
               {/* DNC Alert Banner if applicable */}
               {activeLead.contact.doNotCall && (

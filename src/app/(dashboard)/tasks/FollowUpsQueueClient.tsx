@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/utils";
 import { Modal } from "@/components/Modal";
 import Link from "next/link";
+import { NativeCallModal, NativeCallSession } from "@/components/NativeCallModal";
 import {
   Calendar,
   CheckCircle2,
@@ -112,6 +113,10 @@ export function FollowUpsQueueClient({
   const [editingTask, setEditingTask] = useState<any | null>(null);
   const [editOutcomeNotes, setEditOutcomeNotes] = useState("");
   const [editStatus, setEditStatus] = useState("COMPLETED");
+
+  // Native Click-to-Call Modal state
+  const [nativeCallSession, setNativeCallSession] = useState<NativeCallSession | null>(null);
+  const [nativeCallOpen, setNativeCallOpen] = useState(false);
 
   // Follow-up Reminder Popup State
   const [reminderTask, setReminderTask] = useState({
@@ -828,13 +833,22 @@ export function FollowUpsQueueClient({
                         </td>
                         <td className="py-2.5 px-2 text-center">
                           <div className="flex items-center justify-center gap-1.5 text-slate-400">
-                            <a
-                              href={`tel:${row.phone}`}
-                              className="p-1 hover:text-emerald-600"
-                              title="Call"
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNativeCallSession({
+                                  leadId: row.leadId || undefined,
+                                  name: row.client,
+                                  phone: row.phone,
+                                  project: row.projectName || row.project,
+                                });
+                                setNativeCallOpen(true);
+                              }}
+                              className="p-1 hover:text-emerald-600 transition"
+                              title="Native SIM / Phone Link Call"
                             >
-                              <PhoneCall className="w-3.5 h-3.5" />
-                            </a>
+                              <PhoneCall className="w-3.5 h-3.5 text-emerald-600" />
+                            </button>
                             <button
                               type="button"
                               onClick={() => {
@@ -1282,6 +1296,22 @@ export function FollowUpsQueueClient({
           </div>
         </Modal>
       )}
+
+      {/* Native SIM / Phone Link Click-to-Call Modal */}
+      <NativeCallModal
+        session={nativeCallSession}
+        isOpen={nativeCallOpen}
+        onClose={() => {
+          setNativeCallOpen(false);
+          setNativeCallSession(null);
+        }}
+        onCallLogged={(data) => {
+          // If a follow-up item was active, auto-refresh status
+          if (data?.leadId) {
+            router.refresh();
+          }
+        }}
+      />
     </div>
   );
 }

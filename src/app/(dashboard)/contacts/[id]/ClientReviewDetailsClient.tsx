@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { formatDate } from "@/lib/utils";
+import { NativeCallModal, NativeCallSession } from "@/components/NativeCallModal";
 import {
   Users,
   PhoneCall,
@@ -47,6 +48,10 @@ export function ClientReviewDetailsClient({
   const [selectedDateRange, setSelectedDateRange] = useState("01 Nov 2026 – 30 Nov 2026");
   const [selectedProject, setSelectedProject] = useState("ALL");
   const [selectedStaff, setSelectedStaff] = useState("ALL");
+
+  // Native Click-to-Call Modal state
+  const [nativeCallSession, setNativeCallSession] = useState<NativeCallSession | null>(null);
+  const [nativeCallOpen, setNativeCallOpen] = useState(false);
 
   const primaryLead = contact.leads?.[0] || null;
 
@@ -318,13 +323,23 @@ export function ClientReviewDetailsClient({
           </div>
 
           <div className="space-y-1.5 pt-2 text-xs">
-            <a
-              href={`tel:${contact.phone}`}
-              className="w-full p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold flex items-center gap-2 transition"
+            <button
+              type="button"
+              onClick={() => {
+                setNativeCallSession({
+                  leadId: primaryLead?.id,
+                  contactId: contact.id,
+                  name: contact.name,
+                  phone: contact.phone,
+                  project: primaryLead?.projectInterests?.[0]?.project?.name || "Padmanabha Residency",
+                });
+                setNativeCallOpen(true);
+              }}
+              className="w-full p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold flex items-center gap-2 transition text-left cursor-pointer"
             >
-              <PhoneCall className="w-3.5 h-3.5" />
-              <span>Call Client</span>
-            </a>
+              <PhoneCall className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Call Client (SIM / Phone Link)</span>
+            </button>
 
             <button
               onClick={() => alert("Opening WhatsApp chat...")}
@@ -563,6 +578,19 @@ export function ClientReviewDetailsClient({
           </button>
         </div>
       </div>
+
+      {/* Native SIM / Phone Link Click-to-Call Modal */}
+      <NativeCallModal
+        session={nativeCallSession}
+        isOpen={nativeCallOpen}
+        onClose={() => {
+          setNativeCallOpen(false);
+          setNativeCallSession(null);
+        }}
+        onCallLogged={() => {
+          // Refresh details if necessary
+        }}
+      />
     </div>
   );
 }
