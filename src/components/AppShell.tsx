@@ -47,6 +47,17 @@ export function AppShell({ children, user }: AppShellProps) {
   const [loggingOut, setLoggingOut] = useState(false);
   const { t } = useLanguage();
 
+  const isItemActive = (href: string) => {
+    if (href === "/dashboard") {
+      return pathname === "/dashboard";
+    }
+    if (href === "/leads") {
+      // Exclude /leads/import so Data & Contacts has its own exclusive active state
+      return pathname.startsWith("/leads") && !pathname.startsWith("/leads/import");
+    }
+    return pathname.startsWith(href);
+  };
+
   const navigation = [
     { name: t.dashboard, href: "/dashboard", icon: LayoutDashboard },
     ...(hasPermission(user.role, "staff", "view")
@@ -137,10 +148,7 @@ export function AppShell({ children, user }: AppShellProps) {
               </div>
               <nav className="grid grid-cols-2 gap-1.5">
                 {navigation.map((item) => {
-                  const active =
-                    item.href === "/dashboard"
-                      ? pathname === "/dashboard"
-                      : pathname.startsWith(item.href);
+                  const active = isItemActive(item.href);
                   const Icon = item.icon;
                   return (
                     <Link
@@ -217,10 +225,7 @@ export function AppShell({ children, user }: AppShellProps) {
         {/* Navigation links */}
         <div className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
           {navigation.map((item) => {
-            const active =
-              item.href === "/dashboard"
-                ? pathname === "/dashboard"
-                : pathname.startsWith(item.href);
+            const active = isItemActive(item.href);
             const Icon = item.icon;
             return (
               <Link
@@ -300,7 +305,7 @@ export function AppShell({ children, user }: AppShellProps) {
           href="/leads"
           className={cn(
             "flex flex-col items-center justify-center py-1 rounded transition-colors text-[10px]",
-            pathname.startsWith("/leads")
+            isItemActive("/leads")
               ? "text-blue-400 font-semibold"
               : "hover:text-white"
           )}
