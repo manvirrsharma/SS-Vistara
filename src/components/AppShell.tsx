@@ -115,12 +115,20 @@ export function AppShell({ children, user }: AppShellProps) {
         </div>
         <div className="flex items-center gap-1.5">
           <LanguageSwitcher compact={true} />
+          <button
+            type="button"
+            onClick={() => setDialpadOpen(true)}
+            className="p-1.5 text-white hover:bg-emerald-700 rounded-lg border border-emerald-500/40 bg-emerald-600 transition text-xs flex items-center shadow-xs"
+            title="Open Dialpad"
+          >
+            <PhoneCall className="w-4 h-4" />
+          </button>
           <Link
             href="/leads/new"
             className="p-1.5 text-white hover:bg-slate-800 rounded border border-slate-700 bg-slate-850 transition text-xs flex items-center"
             title={t.quickCaptureLead}
           >
-            <PhoneCall className="w-4 h-4" />
+            <Users className="w-4 h-4" />
           </Link>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -151,6 +159,22 @@ export function AppShell({ children, user }: AppShellProps) {
                 </span>
                 <LanguageSwitcher compact={true} />
               </div>
+
+              {/* Mobile Dialpad Quick Button in drawer */}
+              <div className="mb-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setDialpadOpen(true);
+                  }}
+                  className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-950/40"
+                >
+                  <PhoneCall className="w-4 h-4" />
+                  <span>Open Quick Dialpad</span>
+                </button>
+              </div>
+
               <nav className="grid grid-cols-2 gap-1.5">
                 {navigation.map((item) => {
                   const active = isItemActive(item.href);
@@ -330,18 +354,19 @@ export function AppShell({ children, user }: AppShellProps) {
           <Users className="w-4 h-4 mb-0.5" />
           <span className="truncate">{t.salesFunnel}</span>
         </Link>
-        <Link
-          href="/calling"
-          className={cn(
-            "flex flex-col items-center justify-center py-1 rounded transition-colors text-[10px]",
-            pathname.startsWith("/calling")
-              ? "text-blue-400 font-semibold"
-              : "hover:text-white"
-          )}
+
+        {/* Center Floating-Style Dialpad Button */}
+        <button
+          type="button"
+          onClick={() => setDialpadOpen(true)}
+          className="flex flex-col items-center justify-center -mt-3.5 group cursor-pointer"
         >
-          <PhoneCall className="w-4 h-4 mb-0.5" />
-          <span className="truncate">{t.callingWorkspace}</span>
-        </Link>
+          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shadow-lg shadow-emerald-950/60 ring-2 ring-[#0B1329] group-active:scale-95 transition">
+            <PhoneCall className="w-4 h-4" />
+          </div>
+          <span className="text-[10px] font-bold text-emerald-400 mt-0.5">Dialpad</span>
+        </button>
+
         <Link
           href="/tasks"
           className={cn(
