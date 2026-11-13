@@ -33,6 +33,7 @@ const DIALPAD_KEYS = [
 ];
 
 export function DialpadModal({ isOpen, onClose, onStartCall }: DialpadModalProps) {
+  const [countryCode, setCountryCode] = useState("+91");
   const [phone, setPhone] = useState("");
   const [contactName, setContactName] = useState("");
 
@@ -51,12 +52,28 @@ export function DialpadModal({ isOpen, onClose, onStartCall }: DialpadModalProps
   };
 
   const handleCall = () => {
-    const cleanNumber = phone.trim();
-    if (!cleanNumber) return;
+    const rawNumber = phone.trim();
+    if (!rawNumber) return;
+
+    // Smart format:
+    // If the user already typed a '+' or starts with country code, use as is.
+    // Otherwise, if 10 digits (standard Indian mobile), prepend selected country code (+91).
+    let formattedNumber = rawNumber;
+    const digitsOnly = rawNumber.replace(/\D/g, "");
+
+    if (rawNumber.startsWith("+")) {
+      formattedNumber = rawNumber;
+    } else if (digitsOnly.length === 10 && countryCode) {
+      formattedNumber = `${countryCode}${digitsOnly}`;
+    } else if (digitsOnly.length === 12 && digitsOnly.startsWith("91")) {
+      formattedNumber = `+${digitsOnly}`;
+    } else if (countryCode && !rawNumber.startsWith(countryCode)) {
+      formattedNumber = `${countryCode}${digitsOnly}`;
+    }
 
     onStartCall({
-      name: contactName.trim() || `Customer (${cleanNumber})`,
-      phone: cleanNumber,
+      name: contactName.trim() || `Customer (${formattedNumber})`,
+      phone: formattedNumber,
     });
     onClose();
   };
@@ -94,25 +111,39 @@ export function DialpadModal({ isOpen, onClose, onStartCall }: DialpadModalProps
             className="w-full text-center text-xs text-slate-300 placeholder-slate-600 bg-transparent border-b border-slate-800/80 pb-1 mb-2 focus:outline-none focus:border-blue-500"
           />
 
-          {/* Number Display */}
-          <div className="relative w-full flex items-center justify-center min-h-[44px]">
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="Enter number..."
-              className="w-full text-center text-2xl font-black tracking-wider text-emerald-400 bg-transparent focus:outline-none placeholder-slate-700 font-mono"
-            />
-            {phone && (
-              <button
-                type="button"
-                onClick={handleBackspace}
-                className="absolute right-1 p-1 text-slate-400 hover:text-white transition"
-                title="Backspace"
-              >
-                <Delete className="w-5 h-5" />
-              </button>
-            )}
+          {/* Number Display with Country Code Selector */}
+          <div className="w-full flex items-center justify-between gap-1.5 min-h-[44px]">
+            <select
+              value={countryCode}
+              onChange={(e) => setCountryCode(e.target.value)}
+              className="bg-slate-800 text-xs font-bold text-slate-300 rounded-lg px-2 py-1.5 border border-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer"
+            >
+              <option value="+91">🇮🇳 +91</option>
+              <option value="+1">🇺🇸 +1</option>
+              <option value="+44">🇬🇧 +44</option>
+              <option value="+971">🇦🇪 +971</option>
+              <option value="">None</option>
+            </select>
+
+            <div className="relative flex-1 flex items-center">
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="98190 77889"
+                className="w-full text-center text-xl font-black tracking-wider text-emerald-400 bg-transparent focus:outline-none placeholder-slate-700 font-mono"
+              />
+              {phone && (
+                <button
+                  type="button"
+                  onClick={handleBackspace}
+                  className="p-1 text-slate-400 hover:text-white transition"
+                  title="Backspace"
+                >
+                  <Delete className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
