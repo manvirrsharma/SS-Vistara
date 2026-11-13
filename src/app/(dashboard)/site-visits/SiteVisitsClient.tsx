@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatTime } from "@/lib/utils";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Modal } from "@/components/Modal";
 import Link from "next/link";
@@ -985,8 +985,8 @@ export function SiteVisitsClient({
                   <tr key={visit.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="py-3 px-3 font-semibold text-slate-900 whitespace-nowrap">
                       <div>{formatDate(visit.scheduledDate)}</div>
-                      <div className="text-[11px] text-slate-500">
-                        {new Date(visit.scheduledDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      <div className="text-[11px] text-slate-500 uppercase">
+                        {formatTime(visit.scheduledDate)}
                       </div>
                     </td>
 

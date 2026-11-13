@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatTime } from "@/lib/utils";
 import { Modal } from "@/components/Modal";
 import Link from "next/link";
 import { NativeCallModal, NativeCallSession } from "@/components/NativeCallModal";
@@ -263,7 +263,7 @@ export function FollowUpsQueueClient({
           task: dbItem.description,
           taskType: dbItem.actionType,
           date: formatDate(dbItem.dueDate),
-          time: new Date(dbItem.dueDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          time: formatTime(dbItem.dueDate),
           assignee: dbItem.assignedTo?.name || "Staff",
           assigneeId: dbItem.assignedToId,
           status: dbItem.status === "COMPLETED" ? "Completed" : "Pending",
@@ -805,7 +805,7 @@ export function FollowUpsQueueClient({
                         </td>
                         <td className="py-2.5 px-2 whitespace-nowrap">
                           <div className="font-semibold text-slate-900">{row.date}</div>
-                          <div className="text-[11px] text-slate-500">{row.time}</div>
+                          <div className="text-[11px] text-slate-500 uppercase">{row.time}</div>
                         </td>
                         <td className="py-2.5 px-2 whitespace-nowrap font-medium text-slate-700">
                           {row.assignee}

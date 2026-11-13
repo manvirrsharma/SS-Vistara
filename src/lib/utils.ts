@@ -36,3 +36,14 @@ export function formatDateTime(date: Date | string | null | undefined): string {
     minute: "2-digit",
   });
 }
+
+export function formatTime(date: Date | string | null | undefined): string {
+  if (!date) return "-";
+  const d = new Date(date);
+  const hours = d.getHours();
+  const minutes = d.getMinutes();
+  const ampm = hours >= 12 ? "PM" : "AM";
+  const formattedHours = (hours % 12 || 12).toString().padStart(2, "0");
+  const formattedMinutes = minutes.toString().padStart(2, "0");
+  return `${formattedHours}:${formattedMinutes} ${ampm}`;
+}
