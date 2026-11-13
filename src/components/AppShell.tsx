@@ -23,6 +23,7 @@ import {
   LogOut,
   Menu,
   X,
+  FileSpreadsheet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -56,6 +57,7 @@ export function AppShell({ children, user }: AppShellProps) {
     { name: t.callingWorkspace, href: "/calling", icon: PhoneCall },
     { name: t.siteVisits, href: "/site-visits", icon: Calendar },
     { name: t.contacts, href: "/contacts", icon: Users },
+    { name: "Data & Contacts", href: "/leads/import", icon: FileSpreadsheet },
     { name: t.dealsAndBookings, href: "/deals", icon: Briefcase },
     { name: t.followUpsAndTasks, href: "/tasks", icon: CheckSquare },
     { name: t.rentals, href: "/rentals", icon: KeyRound },
