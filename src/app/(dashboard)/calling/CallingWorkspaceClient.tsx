@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { LiveKitCallModal } from "@/components/LiveKitCallModal";
 import { NativeCallModal, NativeCallSession } from "@/components/NativeCallModal";
+import { DialpadModal } from "@/components/DialpadModal";
 
 interface Project {
   id: string;
@@ -151,6 +152,7 @@ export function CallingWorkspaceClient({
   const [liveKitCallOpen, setLiveKitCallOpen] = useState(false);
   const [nativeCallSession, setNativeCallSession] = useState<NativeCallSession | null>(null);
   const [nativeCallOpen, setNativeCallOpen] = useState(false);
+  const [dialpadOpen, setDialpadOpen] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [formMsg, setFormMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -303,6 +305,14 @@ export function CallingWorkspaceClient({
         subtitle="Call list, click to call, customer needs, and notes"
         actions={
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setDialpadOpen(true)}
+              className="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded shadow-xs flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <PhoneCall className="w-3.5 h-3.5" />
+              <span>Dial New Number</span>
+            </button>
             <Link
               href="/leads"
               className="px-3 py-1.5 text-xs text-[#4B4D46] hover:text-[#111210] border border-[#E7E5DE] rounded bg-white hover:bg-[#FAF9F5] transition"
@@ -906,6 +916,20 @@ export function CallingWorkspaceClient({
           )}
         </div>
       </div>
+
+      {/* Quick Dialpad Modal */}
+      <DialpadModal
+        isOpen={dialpadOpen}
+        onClose={() => setDialpadOpen(false)}
+        onStartCall={({ name, phone }) => {
+          setNativeCallSession({
+            leadId: activeLead?.id,
+            name,
+            phone,
+          });
+          setNativeCallOpen(true);
+        }}
+      />
     </div>
   );
 }

@@ -26,6 +26,8 @@ import {
   FileSpreadsheet,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DialpadModal } from "@/components/DialpadModal";
+import { NativeCallModal, NativeCallSession } from "@/components/NativeCallModal";
 
 import { Role } from "@prisma/client";
 
@@ -45,6 +47,9 @@ export function AppShell({ children, user }: AppShellProps) {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [dialpadOpen, setDialpadOpen] = useState(false);
+  const [activeCallSession, setActiveCallSession] = useState<NativeCallSession | null>(null);
+  const [activeCallOpen, setActiveCallOpen] = useState(false);
   const { t } = useLanguage();
 
   const isItemActive = (href: string) => {
@@ -222,6 +227,18 @@ export function AppShell({ children, user }: AppShellProps) {
           <LanguageSwitcher compact={true} className="w-full justify-between text-slate-300" />
         </div>
 
+        {/* Quick Call Action (Dialpad trigger) */}
+        <div className="px-3 pt-3">
+          <button
+            type="button"
+            onClick={() => setDialpadOpen(true)}
+            className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30 transition active:scale-98 cursor-pointer group"
+          >
+            <PhoneCall className="w-3.5 h-3.5 transition-transform group-hover:scale-110" />
+            <span>Open Dialpad</span>
+          </button>
+        </div>
+
         {/* Navigation links */}
         <div className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
           {navigation.map((item) => {
@@ -350,6 +367,32 @@ export function AppShell({ children, user }: AppShellProps) {
           <span>{t.navigationHeader}</span>
         </button>
       </nav>
+
+      {/* Global Quick Dialpad Modal */}
+      <DialpadModal
+        isOpen={dialpadOpen}
+        onClose={() => setDialpadOpen(false)}
+        onStartCall={({ name, phone }) => {
+          setActiveCallSession({
+            name,
+            phone,
+          });
+          setActiveCallOpen(true);
+        }}
+      />
+
+      {/* Global Call & Outcome Logger Modal */}
+      <NativeCallModal
+        session={activeCallSession}
+        isOpen={activeCallOpen}
+        onClose={() => {
+          setActiveCallOpen(false);
+          setActiveCallSession(null);
+        }}
+        onCallLogged={() => {
+          router.refresh();
+        }}
+      />
     </div>
   );
 }
