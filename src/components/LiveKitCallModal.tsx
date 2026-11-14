@@ -58,6 +58,10 @@ export function LiveKitCallModal({
   const [recordingSaved, setRecordingSaved] = useState(false);
   const [savedRecordingUrl, setSavedRecordingUrl] = useState<string | null>(null);
 
+  // WhatsApp post-call automated state
+  const [autoSendWhatsApp, setAutoSendWhatsApp] = useState(true);
+  const [whatsAppDispatched, setWhatsAppDispatched] = useState(false);
+
   const roomRef = useRef<Room | null>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const audioElementsRef = useRef<HTMLAudioElement[]>([]);
@@ -206,6 +210,27 @@ export function LiveKitCallModal({
 
     if (hasConnectedRef.current && onCallEndedRef.current && durationRef.current > 0 && !savedRecordingUrl) {
       onCallEndedRef.current(durationRef.current);
+    }
+
+    // Auto-send WhatsApp Follow-up message on call end
+    if (autoSendWhatsApp && leadPhone) {
+      fetch("/api/communication/whatsapp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: leadPhone,
+          recipientName: leadName,
+          leadId,
+          message: `नमस्कार ${leadName || "ग्राहक"} जी,\n\nEstateCore वरील व्हॉइस कॉल द्वारे संपर्क केल्याबद्दल धन्यवाद. आपल्याशी ठरल्यानुसार प्रोजेक्ट ब्रोशर व अधिक माहिती खालील लिंक वर उपलब्ध आहे:\n${window.location.origin}\n\nधन्यवाद,\n${agentName || "EstateCore Team"}`,
+        }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.waLink && !data.automatedDispatch) {
+            window.open(data.waLink, "_blank");
+          }
+        })
+        .catch((e) => console.warn("LiveKit auto WhatsApp error:", e));
     }
 
     setConnected(false);
@@ -499,6 +524,18 @@ export function LiveKitCallModal({
               </div>
             </div>
           )}
+          {/* Auto-WhatsApp Toggle */}
+          <div className="pt-2 border-t border-[#E7E5DE]/80">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-[#2C4233] font-semibold">
+              <input
+                type="checkbox"
+                checked={autoSendWhatsApp}
+                onChange={(e) => setAutoSendWhatsApp(e.target.checked)}
+                className="w-3.5 h-3.5 text-emerald-600 rounded border-[#D6E0D4] focus:ring-emerald-500"
+              />
+              <span>Auto-send WhatsApp Follow-up Message when call ends</span>
+            </label>
+          </div>
         </div>
 
         {/* Live Call Control Dock */}
