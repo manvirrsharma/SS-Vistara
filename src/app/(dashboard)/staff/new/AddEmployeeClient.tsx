@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -52,7 +52,7 @@ export function AddEmployeeClient() {
   const [formData, setFormData] = useState({
     // Step 1: Personal Details
     name: "",
-    employeeId: "EMP-" + Math.floor(1000 + Math.random() * 9000),
+    employeeId: "EMP-2026",
     dob: "",
     gender: "Male",
     maritalStatus: "Single",
@@ -72,7 +72,7 @@ export function AddEmployeeClient() {
     photoUrl: "",
 
     // Step 2: Employment Details
-    dateOfJoining: new Date().toISOString().split("T")[0],
+    dateOfJoining: "2026-11-01",
     department: "Sales",
     designation: "Sales Executive",
     employeeType: "Permanent", // Permanent, Probation, Contract, Intern
@@ -115,12 +115,22 @@ export function AddEmployeeClient() {
 
     // Step 6: Access & Finish
     role: "STAFF",
-    password: "Staff@" + Math.floor(100000 + Math.random() * 900000),
+    password: "Staff@2026",
     loginUsername: "",
     emergencyContactName: "Ramchandra (Father)",
     emergencyRelation: "Father",
     emergencyPhone: "+91 98221 00000",
   });
+
+  // Client-only initialization to prevent SSR random generation mismatches
+  useEffect(() => {
+    setFormData((prev) => ({
+      ...prev,
+      employeeId: "EMP-" + Math.floor(1000 + Math.random() * 9000),
+      dateOfJoining: new Date().toISOString().split("T")[0],
+      password: "Staff@" + Math.floor(100000 + Math.random() * 900000),
+    }));
+  }, []);
 
   const handleChange = (field: string, value: any) => {
     setFormData((prev) => {
