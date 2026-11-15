@@ -49,13 +49,13 @@ export function StaffManagementClient({ staffMembers }: { staffMembers: any[] })
           </div>
         </div>
 
-        <button
-          onClick={() => setShowAddModal(true)}
+        <Link
+          href="/staff/new"
           className="inline-flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/20 transition cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Staff Member (कर्मचारी जोडा)</span>
-        </button>
+          <span>Add New Employee (नवीन कर्मचारी जोडा)</span>
+        </Link>
       </div>
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
