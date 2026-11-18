@@ -463,8 +463,22 @@ export function AppShell({ children, user }: AppShellProps) {
       </aside>
 
       {/* Main Content Workspace */}
-      <main className="flex-1 flex flex-col min-h-screen bg-[#F4F6F9] overflow-x-hidden pb-16 md:pb-0">
-        <div className="p-4 sm:p-7 lg:p-9 max-w-[1400px] w-full mx-auto flex-1">
+      <main
+        className={cn(
+          "flex-1 flex flex-col bg-[#F4F6F9] overflow-x-hidden",
+          pathname === "/chat"
+            ? "h-[calc(100vh-60px)] md:h-screen overflow-hidden pb-14 md:pb-0"
+            : "min-h-screen pb-16 md:pb-0"
+        )}
+      >
+        <div
+          className={cn(
+            "w-full mx-auto flex-1 flex flex-col",
+            pathname === "/chat"
+              ? "p-0 max-w-full h-full overflow-hidden"
+              : "p-4 sm:p-7 lg:p-9 max-w-[1400px]"
+          )}
+        >
           {children}
         </div>
       </main>

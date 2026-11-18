@@ -330,7 +330,7 @@ export default function ChatWorkspaceClient({
   });
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-64px)] md:h-screen bg-slate-50 overflow-hidden font-sans">
+    <div className="flex-1 flex flex-col h-full w-full bg-slate-50 overflow-hidden font-sans">
       {/* Top Bar Banner */}
       <div className="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between shadow-xs z-10">
         <div className="flex items-center gap-3">
