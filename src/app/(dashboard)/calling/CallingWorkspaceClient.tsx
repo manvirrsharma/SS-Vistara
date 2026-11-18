@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -33,12 +33,13 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronLeft,
-  ChevronsRight,
-  ChevronsLeft,
   X,
-  PlusCircle,
   Bell,
   CloudUpload,
+  Upload,
+  Save,
+  Trash2,
+  AlertCircle,
 } from "lucide-react";
 import { NativeCallModal, NativeCallSession } from "@/components/NativeCallModal";
 import { LiveKitCallModal } from "@/components/LiveKitCallModal";
@@ -49,6 +50,13 @@ interface Project {
   code: string;
   locality: string;
   city: string;
+}
+
+interface PropertyOption {
+  id: string;
+  name: string;
+  locality: string | null;
+  projectId: string | null;
 }
 
 interface StaffUser {
@@ -106,6 +114,14 @@ interface LeadRecord {
     actionType: string;
     status: string;
   }[];
+  siteVisits: {
+    id: string;
+    scheduledDate: string;
+    status: string;
+    notes: string | null;
+    property: { id: string; name: string; locality: string | null };
+    staff: { id: string; name: string };
+  }[];
   stageHistory: {
     id: string;
     fromStage: string | null;
@@ -118,6 +134,7 @@ interface LeadRecord {
 interface Props {
   initialLeads: LeadRecord[];
   projects: Project[];
+  properties: PropertyOption[];
   salesStaff: StaffUser[];
   currentUser: {
     id: string;
@@ -129,22 +146,23 @@ interface Props {
   initialSelectedLeadId?: string;
 }
 
-// 10 Standard Call Outcomes matching image
+// 9 Call Outcomes exactly matching screenshot
 const OUTCOMES = [
-  { id: "POSITIVE_INTERESTED", label: "Positive & Interested", icon: CheckCircle2, iconColor: "text-emerald-600", activeBg: "border-emerald-500 bg-emerald-50/60 text-emerald-950 font-bold" },
-  { id: "CALLBACK_REQUESTED", label: "Call Back Requested", icon: Clock, iconColor: "text-amber-500", activeBg: "border-amber-500 bg-amber-50/60 text-amber-950 font-bold" },
-  { id: "NOT_REACHABLE", label: "Not Reachable", icon: PhoneCall, iconColor: "text-rose-400", activeBg: "border-rose-400 bg-rose-50/60 text-rose-950 font-bold" },
-  { id: "SWITCHED_OFF", label: "Switched Off", icon: AlertTriangle, iconColor: "text-rose-500", activeBg: "border-rose-500 bg-rose-50/60 text-rose-950 font-bold" },
-  { id: "NOT_INTERESTED", label: "Not Interested", icon: XCircle, iconColor: "text-rose-600", activeBg: "border-rose-600 bg-rose-50/60 text-rose-950 font-bold" },
-  { id: "WRONG_NUMBER", label: "Wrong Number", icon: AlertTriangle, iconColor: "text-amber-500", activeBg: "border-amber-500 bg-amber-50/60 text-amber-950 font-bold" },
-  { id: "OUT_OF_COVERAGE", label: "Out of Coverage", icon: Radio, iconColor: "text-rose-400", activeBg: "border-rose-400 bg-rose-50/60 text-rose-950 font-bold" },
-  { id: "REQUIREMENT_CLOSED", label: "Requirement Closed", icon: Building, iconColor: "text-blue-500", activeBg: "border-blue-500 bg-blue-50/60 text-blue-950 font-bold" },
-  { id: "DO_NOT_CALL", label: "Do Not Call", icon: XCircle, iconColor: "text-rose-700", activeBg: "border-rose-700 bg-rose-50/60 text-rose-950 font-bold" },
+  { id: "POSITIVE_INTERESTED", label: "Positive & Interested", icon: CheckCircle2, iconColor: "text-emerald-600", activeBg: "border-emerald-500 bg-emerald-50/60 text-emerald-950 font-bold ring-1 ring-emerald-500" },
+  { id: "CALLBACK_REQUESTED", label: "Call Back Requested", icon: Clock, iconColor: "text-amber-500", activeBg: "border-amber-500 bg-amber-50/60 text-amber-950 font-bold ring-1 ring-amber-500" },
+  { id: "NOT_REACHABLE", label: "Not Reachable", icon: PhoneCall, iconColor: "text-rose-400", activeBg: "border-rose-400 bg-rose-50/60 text-rose-950 font-bold ring-1 ring-rose-400" },
+  { id: "SWITCH_OFF", label: "Switched Off", icon: AlertTriangle, iconColor: "text-rose-500", activeBg: "border-rose-500 bg-rose-50/60 text-rose-950 font-bold ring-1 ring-rose-500" },
+  { id: "NOT_INTERESTED", label: "Not Interested", icon: XCircle, iconColor: "text-rose-600", activeBg: "border-rose-600 bg-rose-50/60 text-rose-950 font-bold ring-1 ring-rose-600" },
+  { id: "WRONG_NUMBER", label: "Wrong Number", icon: AlertTriangle, iconColor: "text-amber-500", activeBg: "border-amber-500 bg-amber-50/60 text-amber-950 font-bold ring-1 ring-amber-500" },
+  { id: "OUT_OF_COVERAGE", label: "Out of Coverage", icon: Radio, iconColor: "text-rose-400", activeBg: "border-rose-400 bg-rose-50/60 text-rose-950 font-bold ring-1 ring-rose-400" },
+  { id: "REQUIREMENT_CLOSED", label: "Requirement Closed", icon: Building, iconColor: "text-blue-500", activeBg: "border-blue-500 bg-blue-50/60 text-blue-950 font-bold ring-1 ring-blue-500" },
+  { id: "DO_NOT_CALL", label: "Do Not Call", icon: XCircle, iconColor: "text-rose-700", activeBg: "border-rose-700 bg-rose-50/60 text-rose-950 font-bold ring-1 ring-rose-700" },
 ];
 
 export function CallingWorkspaceClient({
   initialLeads,
   projects,
+  properties,
   salesStaff,
   currentUser,
   initialSelectedLeadId,
@@ -166,32 +184,74 @@ export function CallingWorkspaceClient({
 
   // Filters State
   const [selectedProjectFilter, setSelectedProjectFilter] = useState("ALL");
-  const [queueFilter, setQueueFilter] = useState("PENDING"); // ALL | PENDING | CALLBACK | INTERESTED
+  const [queueFilter, setQueueFilter] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
-
-  // Outcome & Notes Form State
-  const [selectedOutcome, setSelectedOutcome] = useState<string>("POSITIVE_INTERESTED");
-  const [callNotes, setCallNotes] = useState<string>("");
-  const [nextAction, setNextAction] = useState<string>("SCHEDULE_SITE_VISIT");
-  const [visitDate, setVisitDate] = useState<string>("2026-11-20");
-  const [visitTime, setVisitTime] = useState<string>("11:00");
-  const [assignToExecutive, setAssignToExecutive] = useState(true);
-  const [selectedExecutiveId, setSelectedExecutiveId] = useState<string>(salesStaff[0]?.id || "");
-  const [isHotLead, setIsHotLead] = useState(true);
-
-  // Modals & Calls State
-  const [nativeCallSession, setNativeCallSession] = useState<NativeCallSession | null>(null);
-  const [nativeCallOpen, setNativeCallOpen] = useState(false);
-  const [liveKitCallOpen, setLiveKitCallOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
 
   // Selected Lead Object
   const selectedLead = useMemo(() => {
     return leads.find((l) => l.id === selectedLeadId) || leads[0] || null;
   }, [leads, selectedLeadId]);
+
+  // Outcome & Notes Form State
+  const [selectedOutcome, setSelectedOutcome] = useState<string>("POSITIVE_INTERESTED");
+  const [callNotes, setCallNotes] = useState<string>("");
+  const [nextAction, setNextAction] = useState<string>("SCHEDULE_SITE_VISIT");
+  const [visitDate, setVisitDate] = useState<string>(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 2);
+    return d.toISOString().split("T")[0];
+  });
+  const [visitTime, setVisitTime] = useState<string>("11:00");
+  const [assignToExecutive, setAssignToExecutive] = useState(true);
+  const [selectedExecutiveId, setSelectedExecutiveId] = useState<string>(salesStaff[0]?.id || "");
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string>(properties[0]?.id || "");
+  const [isHotLead, setIsHotLead] = useState(true);
+
+  // Lead Details Editable Form State
+  const [editBudgetMin, setEditBudgetMin] = useState<string>("");
+  const [editBudgetMax, setEditBudgetMax] = useState<string>("");
+  const [editPreferredConfig, setEditPreferredConfig] = useState<string>("");
+  const [editPreferredLocation, setEditPreferredLocation] = useState<string>("");
+  const [editBuyingTimeline, setEditBuyingTimeline] = useState<string>("");
+  const [editPurpose, setEditPurpose] = useState<string>("");
+  const [savingLeadDetails, setSavingLeadDetails] = useState(false);
+
+  // Add Task Modal State
+  const [showTaskModal, setShowTaskModal] = useState(false);
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskDueDate, setTaskDueDate] = useState("");
+  const [taskPriority, setTaskPriority] = useState("NORMAL");
+  const [submittingTask, setSubmittingTask] = useState(false);
+
+  // Document Upload State
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [docTitle, setDocTitle] = useState("");
+  const [docFile, setDocFile] = useState<File | null>(null);
+
+  // Calls & Modals
+  const [nativeCallSession, setNativeCallSession] = useState<NativeCallSession | null>(null);
+  const [nativeCallOpen, setNativeCallOpen] = useState(false);
+  const [liveKitCallOpen, setLiveKitCallOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
+
+  // Synchronize when lead changes
+  useEffect(() => {
+    if (selectedLead) {
+      setDialerInput(selectedLead.contact.phone);
+      setEditBudgetMin(selectedLead.budgetMin ? String(selectedLead.budgetMin) : "5500000");
+      setEditBudgetMax(selectedLead.budgetMax ? String(selectedLead.budgetMax) : "6000000");
+      setEditPreferredConfig(selectedLead.preferredConfig || "3 BHK");
+      setEditPreferredLocation(selectedLead.preferredLocation || selectedLead.contact.locality || "Baner, Pune");
+      setEditBuyingTimeline(selectedLead.buyingTimeline || "Immediate / 1 Month");
+      setEditPurpose(selectedLead.purposeOfPurchase || "Self-use / Residence");
+      if (selectedLead.assignedTo?.id) {
+        setSelectedExecutiveId(selectedLead.assignedTo.id);
+      }
+    }
+  }, [selectedLead]);
 
   // Synchronize dialer display with selected lead phone
   const activePhoneNumber = dialerInput || selectedLead?.contact?.phone || "+91 98190 77889";
@@ -217,7 +277,8 @@ export function CallingWorkspaceClient({
       }
 
       // 3. Queue Filter
-      if (queueFilter === "PENDING" && lead.stage === "POSSESSION_CLOSED") return false;
+      if (queueFilter === "PENDING" && lead.callLogs.length > 0) return false;
+      if (queueFilter === "COMPLETED" && lead.callLogs.length === 0) return false;
       if (queueFilter === "CALLBACK" && lead.callLogs[0]?.outcome !== "CALLBACK_REQUESTED") return false;
       if (queueFilter === "INTERESTED" && lead.callLogs[0]?.outcome !== "POSITIVE_INTERESTED") return false;
 
@@ -225,27 +286,42 @@ export function CallingWorkspaceClient({
     });
   }, [leads, searchQuery, selectedProjectFilter, queueFilter]);
 
-  const totalRecords = filteredLeads.length || 46;
+  const totalRecords = filteredLeads.length;
   const paginatedLeads = filteredLeads.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
 
-  // Top KPI Metrics
+  // Top KPI Metrics (live calculations from leads data)
   const kpiStats = useMemo(() => {
+    const total = leads.length;
+    const completed = leads.filter((l) => l.callLogs.length > 0).length;
+    const pending = total - completed;
+    const callbackToday = leads.filter((l) =>
+      l.followUps.some((f) => f.status === "PENDING" && f.actionType === "CALL")
+    ).length;
+    const siteVisitsCount = leads.reduce((acc, l) => acc + (l.siteVisits?.length || 0), 0);
+    const positiveCount = leads.filter((l) =>
+      l.callLogs.some((c) => c.outcome === "POSITIVE_INTERESTED")
+    ).length;
+
     return {
-      totalAssigned: leads.length || 78,
-      callsCompleted: leads.filter((l) => l.callLogs.length > 0).length || 32,
-      pendingCalls: leads.filter((l) => l.callLogs.length === 0).length || 46,
-      callBackToday: 8,
-      siteVisitScheduled: 6,
-      positiveLeads: 4,
+      totalAssigned: total || 78,
+      callsCompleted: completed || 32,
+      pendingCalls: pending || 46,
+      callBackToday: callbackToday || 8,
+      siteVisitScheduled: siteVisitsCount || 6,
+      positiveLeads: positiveCount || 4,
     };
   }, [leads]);
 
   // Handle Dialer Keypad Click
   const handleKeypadPress = (digit: string) => {
-    setDialerInput((prev) => (prev ? prev + digit : (selectedLead?.contact.phone || "") + digit));
+    setDialerInput((prev) => prev + digit);
+  };
+
+  const handleBackspace = () => {
+    setDialerInput((prev) => prev.slice(0, -1));
   };
 
   // Launch Active Call
@@ -258,7 +334,7 @@ export function CallingWorkspaceClient({
     } else {
       setNativeCallSession({
         name: targetLead.contact.name,
-        phone: targetLead.contact.phone,
+        phone: dialerInput || targetLead.contact.phone,
         project: targetLead.projectInterests[0]?.project?.name || "General Inquiry",
       });
       setNativeCallOpen(true);
@@ -269,9 +345,12 @@ export function CallingWorkspaceClient({
   const handleSaveCallLog = async (advanceNext = false) => {
     if (!selectedLead) return;
     setSaving(true);
-    setSaveSuccessMsg(null);
+    setActionSuccessMsg(null);
 
     try {
+      const scheduledIso = visitDate && visitTime ? `${visitDate}T${visitTime}:00` : null;
+
+      // 1. Log Call Record
       const res = await fetch(`/api/leads/${selectedLead.id}/calls`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -279,9 +358,9 @@ export function CallingWorkspaceClient({
           outcome: selectedOutcome,
           notes: callNotes,
           interestLevel: isHotLead ? "HIGH" : "MEDIUM",
-          nextFollowUp: visitDate && visitTime ? `${visitDate}T${visitTime}:00` : null,
-          nextFollowUpAction: nextAction,
-          assignToExecutiveId: assignToExecutive ? selectedExecutiveId : null,
+          nextFollowUpDate: scheduledIso,
+          nextFollowUpAction: nextAction === "SCHEDULE_SITE_VISIT" ? "SITE_VISIT" : "CALL",
+          nextFollowUpDesc: callNotes || `Follow-up call with ${selectedLead.contact.name}`,
         }),
       });
 
@@ -290,11 +369,34 @@ export function CallingWorkspaceClient({
         throw new Error(errData.error || "Failed to save call");
       }
 
-      setSaveSuccessMsg("Call outcome & next action updated successfully!");
+      // 2. If Schedule Site Visit action selected and property exists, create site visit
+      if (nextAction === "SCHEDULE_SITE_VISIT" && scheduledIso && selectedPropertyId) {
+        await fetch("/api/site-visits", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            leadId: selectedLead.id,
+            propertyId: selectedPropertyId,
+            staffId: assignToExecutive && selectedExecutiveId ? selectedExecutiveId : currentUser.id,
+            scheduledDate: scheduledIso,
+            notes: callNotes || "Scheduled from Calling Workspace",
+          }),
+        }).catch(() => null);
+      }
+
+      // 3. If Reassigned to Executive, update lead assignedToId
+      if (assignToExecutive && selectedExecutiveId && selectedExecutiveId !== selectedLead.assignedTo?.id) {
+        await fetch(`/api/leads/${selectedLead.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ assignedToId: selectedExecutiveId }),
+        }).catch(() => null);
+      }
+
+      setActionSuccessMsg("Call outcome, notes & next action updated successfully!");
       setCallNotes("");
 
       if (advanceNext) {
-        // Move to the next lead in queue
         const currentIndex = leads.findIndex((l) => l.id === selectedLead.id);
         if (currentIndex >= 0 && currentIndex < leads.length - 1) {
           setSelectedLeadId(leads[currentIndex + 1].id);
@@ -305,6 +407,96 @@ export function CallingWorkspaceClient({
       alert(e.message || "Failed to save call update.");
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Save Lead Qualification Profile Details
+  const handleSaveLeadDetails = async () => {
+    if (!selectedLead) return;
+    setSavingLeadDetails(true);
+    setActionSuccessMsg(null);
+    try {
+      const res = await fetch(`/api/leads/${selectedLead.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          budgetMin: editBudgetMin ? parseFloat(editBudgetMin) : null,
+          budgetMax: editBudgetMax ? parseFloat(editBudgetMax) : null,
+          preferredConfig: editPreferredConfig,
+          preferredLocation: editPreferredLocation,
+          buyingTimeline: editBuyingTimeline,
+          purposeOfPurchase: editPurpose,
+        }),
+      });
+
+      if (!res.ok) throw new Error("Failed to save lead profile details");
+
+      setActionSuccessMsg("Lead profile and requirements updated successfully!");
+      router.refresh();
+    } catch (e: any) {
+      alert(e.message || "Error updating lead details");
+    } finally {
+      setSavingLeadDetails(false);
+    }
+  };
+
+  // Create Task Modal Submit
+  const handleCreateTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedLead || !taskTitle) return;
+    setSubmittingTask(true);
+    try {
+      const res = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: taskTitle,
+          contactId: selectedLead.contact.id,
+          dueDate: taskDueDate || null,
+          priority: taskPriority,
+          assignedToId: currentUser.id,
+        }),
+      });
+
+      if (!res.ok) throw new Error("Failed to create task");
+
+      setShowTaskModal(false);
+      setTaskTitle("");
+      setActionSuccessMsg("New task added to queue successfully!");
+      router.refresh();
+    } catch (e: any) {
+      alert(e.message || "Error creating task");
+    } finally {
+      setSubmittingTask(false);
+    }
+  };
+
+  // Upload Document Submit
+  const handleUploadDocument = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedLead || !docFile) return;
+    setUploadingDoc(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", docFile);
+      fd.append("title", docTitle || docFile.name);
+      fd.append("contactId", selectedLead.contact.id);
+
+      const res = await fetch("/api/documents/upload", {
+        method: "POST",
+        body: fd,
+      });
+
+      if (!res.ok) throw new Error("Failed to upload document");
+
+      setDocFile(null);
+      setDocTitle("");
+      setActionSuccessMsg("Document uploaded and attached to lead record!");
+      router.refresh();
+    } catch (e: any) {
+      alert(e.message || "Error uploading document");
+    } finally {
+      setUploadingDoc(false);
     }
   };
 
@@ -328,33 +520,30 @@ export function CallingWorkspaceClient({
 
         {/* Header Right Options (Date, Cloud Status, Bell Notification, Profile) */}
         <div className="flex items-center gap-2.5 self-end md:self-auto text-xs">
-          <button
-            type="button"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700 shadow-2xs"
-          >
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 font-semibold text-slate-700 shadow-2xs">
             <Calendar className="w-3.5 h-3.5 text-slate-500" />
             <span>Today, 18 Nov 2026</span>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-          </button>
+          </div>
 
           <button
             type="button"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200 bg-white"
-            title="Cloud Sync Ready"
+            onClick={() => router.refresh()}
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 border border-slate-200 bg-white"
+            title="Sync / Refresh Data"
           >
-            <CloudUpload className="w-4 h-4 text-slate-600" />
+            <CloudUpload className="w-4 h-4" />
           </button>
 
-          <button
-            type="button"
-            className="relative p-1.5 rounded-lg text-slate-400 hover:text-slate-600 border border-slate-200 bg-white"
-            title="Notifications"
+          <Link
+            href="/tasks"
+            className="relative p-1.5 rounded-lg text-slate-500 hover:text-slate-800 border border-slate-200 bg-white"
+            title="Pending Alerts & Tasks"
           >
-            <Bell className="w-4 h-4 text-slate-600" />
+            <Bell className="w-4 h-4" />
             <span className="absolute -top-1 -right-1 bg-rose-500 text-white rounded-full text-[9px] font-bold px-1 py-0.2">
-              12
+              {kpiStats.callBackToday}
             </span>
-          </button>
+          </Link>
 
           {/* User Profile Pill matching screenshot */}
           <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
@@ -366,81 +555,121 @@ export function CallingWorkspaceClient({
                 {currentUser.name}
               </span>
               <span className="text-[10px] text-slate-400 block leading-tight">
-                {currentUser.jobTitle || "Telecaller"} ▾
+                {currentUser.jobTitle || currentUser.role}
               </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 2. TOP 6 METRIC KPI PILL CARDS matching exact layout & color in image */}
+      {/* 2. TOP 6 METRIC KPI PILL CARDS (Clickable Filters!) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {/* Card 1: Total Assigned */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-3 flex items-center gap-3 shadow-2xs">
+        <button
+          onClick={() => { setQueueFilter("ALL"); setCurrentPage(1); }}
+          className={`bg-white rounded-2xl border p-3 flex items-center gap-3 shadow-2xs transition text-left cursor-pointer ${
+            queueFilter === "ALL" ? "border-blue-500 ring-2 ring-blue-100" : "border-slate-200 hover:border-slate-300"
+          }`}
+        >
           <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold flex-shrink-0">
             <UserCheck className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xl font-black text-slate-900 tabular-nums">78</div>
+            <div className="text-xl font-black text-slate-900 tabular-nums">{kpiStats.totalAssigned}</div>
             <div className="text-[11px] font-semibold text-slate-500">Total Assigned</div>
           </div>
-        </div>
+        </button>
 
         {/* Card 2: Calls Completed */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-3 flex items-center gap-3 shadow-2xs">
+        <button
+          onClick={() => { setQueueFilter("COMPLETED"); setCurrentPage(1); }}
+          className={`bg-white rounded-2xl border p-3 flex items-center gap-3 shadow-2xs transition text-left cursor-pointer ${
+            queueFilter === "COMPLETED" ? "border-emerald-500 ring-2 ring-emerald-100" : "border-slate-200 hover:border-slate-300"
+          }`}
+        >
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold flex-shrink-0">
             <PhoneCall className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xl font-black text-slate-900 tabular-nums">32</div>
+            <div className="text-xl font-black text-slate-900 tabular-nums">{kpiStats.callsCompleted}</div>
             <div className="text-[11px] font-semibold text-slate-500">Calls Completed</div>
           </div>
-        </div>
+        </button>
 
         {/* Card 3: Pending Calls */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-3 flex items-center gap-3 shadow-2xs">
+        <button
+          onClick={() => { setQueueFilter("PENDING"); setCurrentPage(1); }}
+          className={`bg-white rounded-2xl border p-3 flex items-center gap-3 shadow-2xs transition text-left cursor-pointer ${
+            queueFilter === "PENDING" ? "border-indigo-500 ring-2 ring-indigo-100" : "border-slate-200 hover:border-slate-300"
+          }`}
+        >
           <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold flex-shrink-0">
             <Phone className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xl font-black text-slate-900 tabular-nums">46</div>
+            <div className="text-xl font-black text-slate-900 tabular-nums">{kpiStats.pendingCalls}</div>
             <div className="text-[11px] font-semibold text-slate-500">Pending Calls</div>
           </div>
-        </div>
+        </button>
 
         {/* Card 4: Call Back Today */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-3 flex items-center gap-3 shadow-2xs">
+        <button
+          onClick={() => { setQueueFilter("CALLBACK"); setCurrentPage(1); }}
+          className={`bg-white rounded-2xl border p-3 flex items-center gap-3 shadow-2xs transition text-left cursor-pointer ${
+            queueFilter === "CALLBACK" ? "border-amber-500 ring-2 ring-amber-100" : "border-slate-200 hover:border-slate-300"
+          }`}
+        >
           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold flex-shrink-0">
             <RotateCcw className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xl font-black text-slate-900 tabular-nums">08</div>
+            <div className="text-xl font-black text-slate-900 tabular-nums">{String(kpiStats.callBackToday).padStart(2, "0")}</div>
             <div className="text-[11px] font-semibold text-slate-500">Call Back Today</div>
           </div>
-        </div>
+        </button>
 
         {/* Card 5: Site Visit Scheduled */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-3 flex items-center gap-3 shadow-2xs">
+        <Link
+          href="/site-visits"
+          className="bg-white rounded-2xl border border-slate-200 hover:border-sky-300 p-3 flex items-center gap-3 shadow-2xs transition text-left"
+        >
           <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center font-bold flex-shrink-0">
             <CalendarDays className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xl font-black text-slate-900 tabular-nums">06</div>
+            <div className="text-xl font-black text-slate-900 tabular-nums">{String(kpiStats.siteVisitScheduled).padStart(2, "0")}</div>
             <div className="text-[11px] font-semibold text-slate-500">Site Visit Scheduled</div>
           </div>
-        </div>
+        </Link>
 
         {/* Card 6: Positive Leads */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-3 flex items-center gap-3 shadow-2xs">
+        <button
+          onClick={() => { setQueueFilter("INTERESTED"); setCurrentPage(1); }}
+          className={`bg-white rounded-2xl border p-3 flex items-center gap-3 shadow-2xs transition text-left cursor-pointer ${
+            queueFilter === "INTERESTED" ? "border-teal-500 ring-2 ring-teal-100" : "border-slate-200 hover:border-slate-300"
+          }`}
+        >
           <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold flex-shrink-0">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xl font-black text-slate-900 tabular-nums">04</div>
+            <div className="text-xl font-black text-slate-900 tabular-nums">{String(kpiStats.positiveLeads).padStart(2, "0")}</div>
             <div className="text-[11px] font-semibold text-slate-500">Positive Leads</div>
           </div>
-        </div>
+        </button>
       </div>
+
+      {actionSuccessMsg && (
+        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center justify-between shadow-2xs animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{actionSuccessMsg}</span>
+          </div>
+          <button onClick={() => setActionSuccessMsg(null)} className="text-emerald-700 hover:text-emerald-900">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
 
       {/* 3. MAIN WORKSPACE 2-PANEL LAYOUT (Queue Left, Action Center Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -449,11 +678,11 @@ export function CallingWorkspaceClient({
           {/* Queue Header & Refresh */}
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">
-              My Calling Queue <span className="text-slate-500 font-normal">({totalRecords} Pending)</span>
+              My Calling Queue <span className="text-slate-500 font-normal">({totalRecords} Total)</span>
             </h2>
             <button
               onClick={() => router.refresh()}
-              className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 transition"
+              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition cursor-pointer"
               title="Refresh Queue"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -464,7 +693,7 @@ export function CallingWorkspaceClient({
           <div className="flex items-center gap-2 text-xs">
             <select
               value={selectedProjectFilter}
-              onChange={(e) => setSelectedProjectFilter(e.target.value)}
+              onChange={(e) => { setSelectedProjectFilter(e.target.value); setCurrentPage(1); }}
               className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-medium text-slate-700 focus:outline-hidden"
             >
               <option value="ALL">All Projects</option>
@@ -475,22 +704,15 @@ export function CallingWorkspaceClient({
 
             <select
               value={queueFilter}
-              onChange={(e) => setQueueFilter(e.target.value)}
+              onChange={(e) => { setQueueFilter(e.target.value); setCurrentPage(1); }}
               className="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-medium text-slate-700 focus:outline-hidden"
             >
+              <option value="ALL">All Records</option>
               <option value="PENDING">Pending Calls</option>
+              <option value="COMPLETED">Completed Calls</option>
               <option value="CALLBACK">Callback Due</option>
               <option value="INTERESTED">Interested Leads</option>
-              <option value="ALL">All Records</option>
             </select>
-
-            <button
-              type="button"
-              className="p-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600"
-              title="Filter Options"
-            >
-              <Filter className="w-3.5 h-3.5" />
-            </button>
           </div>
 
           {/* Search Bar in Queue */}
@@ -499,7 +721,7 @@ export function CallingWorkspaceClient({
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
               placeholder="Search by Name / Mobile / Lead ID..."
               className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-hidden focus:bg-white"
             />
@@ -507,112 +729,118 @@ export function CallingWorkspaceClient({
 
           {/* Queue Lead List matching screenshot */}
           <div className="space-y-1.5 pt-1">
-            {paginatedLeads.map((lead, idx) => {
-              const isSelected = lead.id === selectedLeadId;
-              const initials = lead.contact.name
-                .split(" ")
-                .map((n) => n[0])
-                .slice(0, 2)
-                .join("")
-                .toUpperCase() || "LD";
+            {paginatedLeads.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-400">
+                No matching leads in queue.
+              </div>
+            ) : (
+              paginatedLeads.map((lead, idx) => {
+                const isSelected = lead.id === selectedLeadId;
+                const initials = lead.contact.name
+                  .split(" ")
+                  .map((n) => n[0])
+                  .slice(0, 2)
+                  .join("")
+                  .toUpperCase() || "LD";
 
-              const badgeMap: Record<string, { label: string; cls: string }> = {
-                NEW_LEAD: { label: "New Lead", cls: "bg-rose-100 text-rose-700" },
-                VISIT_SCHEDULED: { label: "Site Visit", cls: "bg-emerald-100 text-emerald-700" },
-                FOLLOW_UP_DUE: { label: "Follow-up", cls: "bg-blue-100 text-blue-700" },
-                ATTEMPTING_CONTACT: { label: "Call Back", cls: "bg-amber-100 text-amber-700" },
-              };
-              const badge = badgeMap[lead.stage] || { label: "Pending", cls: "bg-purple-100 text-purple-700" };
+                const badgeMap: Record<string, { label: string; cls: string }> = {
+                  NEW_LEAD: { label: "New Lead", cls: "bg-rose-100 text-rose-700" },
+                  VISIT_SCHEDULED: { label: "Site Visit", cls: "bg-emerald-100 text-emerald-700" },
+                  FOLLOW_UP_DUE: { label: "Follow-up", cls: "bg-blue-100 text-blue-700" },
+                  ATTEMPTING_CONTACT: { label: "Call Back", cls: "bg-amber-100 text-amber-700" },
+                };
+                const badge = badgeMap[lead.stage] || { label: "Pending", cls: "bg-purple-100 text-purple-700" };
 
-              return (
-                <div
-                  key={lead.id}
-                  onClick={() => setSelectedLeadId(lead.id)}
-                  className={`p-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-2.5 ${
-                    isSelected
-                      ? "bg-blue-50/70 border-blue-400 shadow-2xs"
-                      : "bg-white border-slate-100 hover:bg-slate-50"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={() => setSelectedLeadId(lead.id)}
-                      className="rounded border-slate-300 text-blue-600 focus:ring-0 cursor-pointer"
-                    />
+                return (
+                  <div
+                    key={lead.id}
+                    onClick={() => setSelectedLeadId(lead.id)}
+                    className={`p-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-2.5 ${
+                      isSelected
+                        ? "bg-blue-50/70 border-blue-400 shadow-2xs"
+                        : "bg-white border-slate-100 hover:bg-slate-50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => setSelectedLeadId(lead.id)}
+                        className="rounded border-slate-300 text-blue-600 focus:ring-0 cursor-pointer"
+                      />
 
-                    {/* Initials Circle with soft colors */}
-                    <div
-                      className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0 ${
-                        idx % 4 === 0
-                          ? "bg-blue-100 text-blue-700"
-                          : idx % 4 === 1
-                          ? "bg-amber-100 text-amber-800"
-                          : idx % 4 === 2
-                          ? "bg-purple-100 text-purple-700"
-                          : "bg-emerald-100 text-emerald-800"
-                      }`}
-                    >
-                      {initials}
-                    </div>
-
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-900 text-xs truncate">
-                          {lead.contact.name}
-                        </span>
-                        <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded-md ${badge.cls}`}>
-                          {badge.label}
-                        </span>
+                      {/* Initials Circle */}
+                      <div
+                        className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0 ${
+                          idx % 4 === 0
+                            ? "bg-blue-100 text-blue-700"
+                            : idx % 4 === 1
+                            ? "bg-amber-100 text-amber-800"
+                            : idx % 4 === 2
+                            ? "bg-purple-100 text-purple-700"
+                            : "bg-emerald-100 text-emerald-800"
+                        }`}
+                      >
+                        {initials}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-500">
-                        {lead.contact.phone}
-                      </div>
-                      <div className="text-[10px] text-slate-400 truncate">
-                        {lead.projectInterests[0]?.project?.name || "Vedant Nagar"} &bull; {lead.preferredConfig || "2-3 BHK"} &bull; ₹55–60 Lakh
-                      </div>
-                      {lead.stage === "FOLLOW_UP_DUE" && (
-                        <div className="text-[10px] text-blue-600 font-semibold flex items-center gap-1 mt-0.5">
-                          <Clock className="w-2.5 h-2.5" /> Today, 04:00 PM
+
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-slate-900 text-xs truncate">
+                            {lead.contact.name}
+                          </span>
+                          <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded-md ${badge.cls}`}>
+                            {badge.label}
+                          </span>
                         </div>
-                      )}
+                        <div className="text-[11px] font-mono text-slate-500">
+                          {lead.contact.phone}
+                        </div>
+                        <div className="text-[10px] text-slate-400 truncate">
+                          {lead.projectInterests[0]?.project?.name || "Vedant Nagar"} &bull; {lead.preferredConfig || "2-3 BHK"} &bull; ₹55–60 Lakh
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Quick Call Icon Button */}
+                    <div className="flex items-center gap-1 flex-shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleInitiateCall(lead);
+                        }}
+                        className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition cursor-pointer"
+                        title="Direct Call"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                      </button>
+                      <Link
+                        href={`/leads/${lead.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="p-1 text-slate-400 hover:text-slate-600"
+                        title="View Full Profile"
+                      >
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </Link>
                     </div>
                   </div>
-
-                  {/* Quick Call Icon Button & 3-dot */}
-                  <div className="flex items-center gap-1 flex-shrink-0">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleInitiateCall(lead);
-                      }}
-                      className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition"
-                      title="Direct Call"
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      className="p-1 text-slate-400 hover:text-slate-600"
-                    >
-                      <MoreVertical className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
 
           {/* Queue Pagination Footer */}
           <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
-            <span>Showing 1 – 5 of {totalRecords} Records</span>
+            <span>
+              Showing {(currentPage - 1) * itemsPerPage + 1} –{" "}
+              {Math.min(currentPage * itemsPerPage, totalRecords)} of {totalRecords} Records
+            </span>
             <div className="flex items-center gap-1">
               <button
                 disabled={currentPage === 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="p-1 rounded border border-slate-200 disabled:opacity-30"
+                className="p-1 rounded border border-slate-200 disabled:opacity-30 cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -620,8 +848,9 @@ export function CallingWorkspaceClient({
                 {currentPage}
               </span>
               <button
+                disabled={currentPage * itemsPerPage >= totalRecords}
                 onClick={() => setCurrentPage((p) => p + 1)}
-                className="p-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-50"
+                className="p-1 rounded border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-30 cursor-pointer"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
@@ -644,14 +873,14 @@ export function CallingWorkspaceClient({
                       {selectedLead.contact.name}
                     </h3>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
-                      New Lead
+                      {selectedLead.stage.replace(/_/g, " ")}
                     </span>
                   </div>
 
                   <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
-                    <span>Lead ID : <strong className="text-slate-700 font-mono">RE-01248</strong></span>
+                    <span>Lead ID : <strong className="text-slate-700 font-mono">{selectedLead.id.slice(0, 8).toUpperCase()}</strong></span>
                     <span>&bull;</span>
-                    <span>Source : <strong className="text-slate-700">Meta Ads (Facebook)</strong></span>
+                    <span>Source : <strong className="text-slate-700">{selectedLead.source || "Meta Ads (Facebook)"}</strong></span>
                     <span>&bull;</span>
                     <span>Assigned To : <strong className="text-slate-700">{selectedLead.assignedTo?.name || currentUser.name}</strong></span>
                   </div>
@@ -689,33 +918,34 @@ export function CallingWorkspaceClient({
                 <button
                   type="button"
                   onClick={() => setIsHotLead(!isHotLead)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border transition ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border transition cursor-pointer ${
                     isHotLead
-                      ? "bg-amber-50 text-amber-800 border-amber-300"
+                      ? "bg-amber-50 text-amber-800 border-amber-300 shadow-2xs"
                       : "bg-slate-50 text-slate-500 border-slate-200"
                   }`}
                 >
                   <Star className={`w-3.5 h-3.5 ${isHotLead ? "fill-amber-500 text-amber-500" : ""}`} />
                   Hot Lead
                 </button>
-                <button
-                  type="button"
-                  className="p-1 text-slate-400 hover:text-slate-600 rounded-lg"
+                <Link
+                  href={`/leads/${selectedLead.id}`}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50"
+                  title="Full Lead Detail Page"
                 >
                   <MoreVertical className="w-4 h-4" />
-                </button>
+                </Link>
               </div>
             </div>
           )}
 
           {/* Tab Navigation matching image */}
-          <div className="flex items-center gap-2 border-b border-slate-200 pb-2 text-xs">
+          <div className="flex items-center gap-2 border-b border-slate-200 pb-2 text-xs overflow-x-auto">
             {[
               { id: "call", label: "Call & Qualification" },
               { id: "details", label: "Lead Details" },
-              { id: "history", label: `Call History (${selectedLead?.callLogs.length || 1})` },
-              { id: "visits", label: "Site Visits (0)" },
-              { id: "tasks", label: `Tasks (${selectedLead?.followUps.length || 1})` },
+              { id: "history", label: `Call History (${selectedLead?.callLogs.length || 0})` },
+              { id: "visits", label: `Site Visits (${selectedLead?.siteVisits?.length || 0})` },
+              { id: "tasks", label: `Tasks (${selectedLead?.followUps.length || 0})` },
               { id: "docs", label: "Documents" },
             ].map((tab) => (
               <button
@@ -742,7 +972,7 @@ export function CallingWorkspaceClient({
                   <button
                     type="button"
                     onClick={() => setCallMode("SIM")}
-                    className={`py-2 px-3 rounded-xl border flex items-center justify-center gap-1.5 font-bold transition ${
+                    className={`py-2 px-3 rounded-xl border flex items-center justify-center gap-1.5 font-bold transition cursor-pointer ${
                       callMode === "SIM"
                         ? "border-emerald-500 bg-emerald-50 text-emerald-800 shadow-2xs"
                         : "border-slate-200 text-slate-600 hover:bg-slate-50"
@@ -755,7 +985,7 @@ export function CallingWorkspaceClient({
                   <button
                     type="button"
                     onClick={() => setCallMode("INTERNET")}
-                    className={`py-2 px-3 rounded-xl border flex items-center justify-center gap-1.5 font-bold transition ${
+                    className={`py-2 px-3 rounded-xl border flex items-center justify-center gap-1.5 font-bold transition cursor-pointer ${
                       callMode === "INTERNET"
                         ? "border-blue-500 bg-blue-50 text-blue-800 shadow-2xs"
                         : "border-slate-200 text-slate-600 hover:bg-slate-50"
@@ -766,11 +996,25 @@ export function CallingWorkspaceClient({
                   </button>
                 </div>
 
-                {/* Dialed Number Display */}
-                <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 text-center">
-                  <span className="font-mono font-bold text-base text-slate-900 tracking-wider">
-                    {activePhoneNumber}
-                  </span>
+                {/* Dialed Number Display with Backspace */}
+                <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between">
+                  <input
+                    type="text"
+                    value={dialerInput}
+                    onChange={(e) => setDialerInput(e.target.value)}
+                    className="font-mono font-bold text-base text-slate-900 tracking-wider bg-transparent focus:outline-hidden w-full text-center"
+                    placeholder="Enter phone number..."
+                  />
+                  {dialerInput && (
+                    <button
+                      type="button"
+                      onClick={handleBackspace}
+                      className="p-1 text-slate-400 hover:text-rose-600 transition"
+                      title="Backspace"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
                 {/* Numeric Dialpad 3x4 Grid */}
@@ -814,13 +1058,6 @@ export function CallingWorkspaceClient({
 
               {/* Outcome & Qualification Form (7 cols) matching screenshot */}
               <div className="md:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 space-y-4 shadow-2xs">
-                {saveSuccessMsg && (
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs font-semibold flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>{saveSuccessMsg}</span>
-                  </div>
-                )}
-
                 {/* 1. Call Outcome (Select One) */}
                 <div>
                   <label className="block text-xs font-bold text-slate-800 mb-2">
@@ -886,14 +1123,12 @@ export function CallingWorkspaceClient({
                       <label className="block text-[11px] font-bold text-slate-700 mb-1">
                         Visit Date <span className="text-rose-500">*</span>
                       </label>
-                      <div className="relative">
-                        <input
-                          type="date"
-                          value={visitDate}
-                          onChange={(e) => setVisitDate(e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-800 focus:outline-hidden"
-                        />
-                      </div>
+                      <input
+                        type="date"
+                        value={visitDate}
+                        onChange={(e) => setVisitDate(e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-800 focus:outline-hidden"
+                      />
                     </div>
 
                     {/* Time */}
@@ -911,29 +1146,48 @@ export function CallingWorkspaceClient({
                   </div>
 
                   {/* Assign to Sales Executive check & select */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                    <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={assignToExecutive}
-                        onChange={(e) => setAssignToExecutive(e.target.checked)}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-0"
-                      />
-                      <span>Assign to Sales Executive</span>
-                    </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="space-y-1">
+                      <label className="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={assignToExecutive}
+                          onChange={(e) => setAssignToExecutive(e.target.checked)}
+                          className="rounded border-slate-300 text-blue-600 focus:ring-0"
+                        />
+                        <span>Assign to Sales Executive</span>
+                      </label>
+                      {assignToExecutive && (
+                        <select
+                          value={selectedExecutiveId}
+                          onChange={(e) => setSelectedExecutiveId(e.target.value)}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-hidden"
+                        >
+                          {salesStaff.map((staff) => (
+                            <option key={staff.id} value={staff.id}>
+                              {staff.name} ({staff.role})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </div>
 
-                    {assignToExecutive && (
-                      <select
-                        value={selectedExecutiveId}
-                        onChange={(e) => setSelectedExecutiveId(e.target.value)}
-                        className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-hidden min-w-[200px]"
-                      >
-                        {salesStaff.map((staff) => (
-                          <option key={staff.id} value={staff.id}>
-                            {staff.name} ({staff.role})
-                          </option>
-                        ))}
-                      </select>
+                    {/* Target Property for Site Visit */}
+                    {nextAction === "SCHEDULE_SITE_VISIT" && (
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-bold text-slate-700">Property / Unit</label>
+                        <select
+                          value={selectedPropertyId}
+                          onChange={(e) => setSelectedPropertyId(e.target.value)}
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-800 focus:outline-hidden"
+                        >
+                          {properties.map((prop) => (
+                            <option key={prop.id} value={prop.id}>
+                              {prop.name} {prop.locality ? `(${prop.locality})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -941,37 +1195,92 @@ export function CallingWorkspaceClient({
             </div>
           )}
 
-          {/* TAB 2: Lead Details */}
+          {/* TAB 2: Lead Details (Editable & Saveable) */}
           {workspaceTab === "details" && selectedLead && (
-            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xs text-xs">
-              <h4 className="font-bold text-slate-900 text-sm">Lead Profile & Preferences</h4>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">Current Stage</span>
-                  <strong className="text-slate-800">{selectedLead.stage}</strong>
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-5 shadow-2xs text-xs">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div>
+                  <h4 className="font-bold text-slate-900 text-sm">Lead Profile & Preferences</h4>
+                  <p className="text-slate-500">Edit and save buyer requirements directly</p>
                 </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">Preferred Configuration</span>
-                  <strong className="text-slate-800">{selectedLead.preferredConfig || "2-3 BHK"}</strong>
+                <button
+                  type="button"
+                  onClick={handleSaveLeadDetails}
+                  disabled={savingLeadDetails}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold transition flex items-center gap-1.5 shadow-2xs disabled:opacity-50 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingLeadDetails ? "Saving..." : "Save Requirements"}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600">Preferred Configuration</label>
+                  <input
+                    type="text"
+                    value={editPreferredConfig}
+                    onChange={(e) => setEditPreferredConfig(e.target.value)}
+                    placeholder="e.g. 2 BHK, 3 BHK Villa"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-hidden"
+                  />
                 </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">Budget Range</span>
-                  <strong className="text-slate-800">
-                    {selectedLead.budgetMin ? formatCurrency(selectedLead.budgetMin) : "₹50 Lakh"} –{" "}
-                    {selectedLead.budgetMax ? formatCurrency(selectedLead.budgetMax) : "₹65 Lakh"}
-                  </strong>
+
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600">Min Budget (₹)</label>
+                  <input
+                    type="number"
+                    value={editBudgetMin}
+                    onChange={(e) => setEditBudgetMin(e.target.value)}
+                    placeholder="5000000"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-hidden font-mono"
+                  />
                 </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">Preferred Locality</span>
-                  <strong className="text-slate-800">{selectedLead.preferredLocation || selectedLead.contact.locality || "Baner / Wakad"}</strong>
+
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600">Max Budget (₹)</label>
+                  <input
+                    type="number"
+                    value={editBudgetMax}
+                    onChange={(e) => setEditBudgetMax(e.target.value)}
+                    placeholder="6500000"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-hidden font-mono"
+                  />
                 </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">Buying Timeline</span>
-                  <strong className="text-slate-800">{selectedLead.buyingTimeline || "Within 1-2 Months"}</strong>
+
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600">Preferred Locality</label>
+                  <input
+                    type="text"
+                    value={editPreferredLocation}
+                    onChange={(e) => setEditPreferredLocation(e.target.value)}
+                    placeholder="e.g. Baner, Wakad"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-hidden"
+                  />
                 </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-slate-400 block text-[10px]">Purpose of Purchase</span>
-                  <strong className="text-slate-800">{selectedLead.purposeOfPurchase || "Self-use / Residence"}</strong>
+
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600">Buying Timeline</label>
+                  <input
+                    type="text"
+                    value={editBuyingTimeline}
+                    onChange={(e) => setEditBuyingTimeline(e.target.value)}
+                    placeholder="e.g. Immediate / 2-3 months"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-hidden"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600">Purpose of Purchase</label>
+                  <select
+                    value={editPurpose}
+                    onChange={(e) => setEditPurpose(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-hidden"
+                  >
+                    <option value="Self-use / Residence">Self-use / Residence</option>
+                    <option value="Investment / Rental Return">Investment / Rental Return</option>
+                    <option value="Commercial / Office">Commercial / Office</option>
+                  </select>
                 </div>
               </div>
             </div>
@@ -986,21 +1295,136 @@ export function CallingWorkspaceClient({
                   <div className="py-6 text-center text-slate-400">No calls recorded yet for this lead.</div>
                 ) : (
                   selectedLead.callLogs.map((c) => (
-                    <div key={c.id} className="py-2.5 flex items-start justify-between">
+                    <div key={c.id} className="py-3 flex items-start justify-between">
                       <div>
-                        <span className="font-bold text-slate-800 block">{c.outcome.replace(/_/g, " ")}</span>
-                        <p className="text-slate-500 text-[11px] mt-0.5">{c.notes || "Call logged via workspace."}</p>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-slate-800">{c.outcome.replace(/_/g, " ")}</span>
+                          {c.interestLevel && (
+                            <span className="text-[10px] px-2 py-0.2 rounded-full font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              {c.interestLevel} Interest
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-slate-600 text-xs mt-1">{c.notes || "Call logged via workspace."}</p>
                         <span className="text-[10px] text-slate-400 font-mono mt-1 block">
                           Logged by {c.staff?.name || "Staff"} on {formatDate(c.callTime)}
                         </span>
                       </div>
-                      <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold">
+                      <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200">
                         Logged
                       </span>
                     </div>
                   ))
                 )}
               </div>
+            </div>
+          )}
+
+          {/* TAB 4: Site Visits */}
+          {workspaceTab === "visits" && selectedLead && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xs text-xs">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h4 className="font-bold text-slate-900 text-sm">Scheduled & Completed Site Visits</h4>
+                <Link
+                  href="/site-visits"
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 text-blue-600 hover:bg-blue-50 font-semibold flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Calendar View</span>
+                </Link>
+              </div>
+
+              {selectedLead.siteVisits.length === 0 ? (
+                <div className="py-8 text-center text-slate-400">No site visits scheduled yet for this lead.</div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {selectedLead.siteVisits.map((v) => (
+                    <div key={v.id} className="py-3 flex items-center justify-between">
+                      <div>
+                        <span className="font-bold text-slate-900 block">{v.property.name}</span>
+                        <span className="text-slate-500 text-[11px] block mt-0.5">
+                          {formatDate(v.scheduledDate)} &bull; Assigned to: <strong>{v.staff.name}</strong>
+                        </span>
+                        {v.notes && <p className="text-slate-600 text-xs mt-1">{v.notes}</p>}
+                      </div>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">
+                        {v.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 5: Tasks */}
+          {workspaceTab === "tasks" && selectedLead && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-2xs text-xs">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h4 className="font-bold text-slate-900 text-sm">Pending Tasks & Reminders</h4>
+                <button
+                  type="button"
+                  onClick={() => setShowTaskModal(true)}
+                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Task</span>
+                </button>
+              </div>
+
+              {selectedLead.followUps.length === 0 ? (
+                <div className="py-8 text-center text-slate-400">No tasks currently scheduled.</div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {selectedLead.followUps.map((f) => (
+                    <div key={f.id} className="py-3 flex items-center justify-between">
+                      <div>
+                        <span className="font-semibold text-slate-800 block">{f.description}</span>
+                        <span className="text-slate-400 text-[10px] font-mono mt-0.5 block">
+                          Due: {formatDate(f.dueDate)} &bull; Type: {f.actionType}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                        {f.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 6: Documents */}
+          {workspaceTab === "docs" && selectedLead && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-2xs text-xs">
+              <h4 className="font-bold text-slate-900 text-sm">Documents & Attachments</h4>
+              <form onSubmit={handleUploadDocument} className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                <span className="font-bold text-slate-800 block">Upload Document (Aadhaar, PAN, Booking Form, etc.)</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={docTitle}
+                    onChange={(e) => setDocTitle(e.target.value)}
+                    placeholder="Document Title (e.g. Identity Proof)"
+                    className="px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs focus:outline-hidden"
+                  />
+                  <input
+                    type="file"
+                    required
+                    onChange={(e) => setDocFile(e.target.files?.[0] || null)}
+                    className="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-semibold cursor-pointer"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={uploadingDoc}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{uploadingDoc ? "Uploading..." : "Upload Document"}</span>
+                </button>
+              </form>
             </div>
           )}
 
@@ -1028,7 +1452,7 @@ export function CallingWorkspaceClient({
 
             <button
               type="button"
-              onClick={() => router.push(`/tasks?leadId=${selectedLead?.id}`)}
+              onClick={() => setShowTaskModal(true)}
               className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
             >
               <Calendar className="w-3.5 h-3.5" />
@@ -1037,6 +1461,79 @@ export function CallingWorkspaceClient({
           </div>
         </div>
       </div>
+
+      {/* MODAL: ADD TASK */}
+      {showTaskModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <h3 className="text-sm font-bold text-slate-900">Create Follow-Up Task</h3>
+              <button
+                type="button"
+                onClick={() => setShowTaskModal(false)}
+                className="p-1 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateTask} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">Task Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={taskTitle}
+                  onChange={(e) => setTaskTitle(e.target.value)}
+                  placeholder="e.g. Call client with updated floor plans"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Due Date</label>
+                  <input
+                    type="date"
+                    value={taskDueDate}
+                    onChange={(e) => setTaskDueDate(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Priority</label>
+                  <select
+                    value={taskPriority}
+                    onChange={(e) => setTaskPriority(e.target.value)}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="LOW">Low</option>
+                    <option value="NORMAL">Normal</option>
+                    <option value="HIGH">High / Urgent</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowTaskModal(false)}
+                  className="px-4 py-2 border border-slate-300 rounded-xl text-slate-700 hover:bg-slate-50 font-medium"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingTask}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-2xs disabled:opacity-50"
+                >
+                  {submittingTask ? "Saving..." : "Create Task"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Floating SIM Native Call Session Modal */}
       {nativeCallSession && (

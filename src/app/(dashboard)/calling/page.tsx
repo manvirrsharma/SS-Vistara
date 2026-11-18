@@ -88,6 +88,14 @@ export default async function CallingWorkspacePage({
         orderBy: { createdAt: "desc" },
         take: 3,
       },
+      siteVisits: {
+        orderBy: { scheduledDate: "desc" },
+        take: 5,
+        include: {
+          property: { select: { id: true, name: true, locality: true } },
+          staff: { select: { id: true, name: true } },
+        },
+      },
     },
   });
 
@@ -117,6 +125,12 @@ export default async function CallingWorkspacePage({
       ...s,
       createdAt: s.createdAt.toISOString(),
     })),
+    siteVisits: l.siteVisits.map((v) => ({
+      ...v,
+      scheduledDate: v.scheduledDate.toISOString(),
+      createdAt: v.createdAt.toISOString(),
+      updatedAt: v.updatedAt.toISOString(),
+    })),
   }));
 
   // Fetch sales staff members for assignment
@@ -126,10 +140,18 @@ export default async function CallingWorkspacePage({
     orderBy: { name: "asc" },
   });
 
+  // Fetch active properties for site visits
+  const properties = await prisma.property.findMany({
+    where: { status: "AVAILABLE" },
+    select: { id: true, name: true, locality: true, projectId: true },
+    orderBy: { name: "asc" },
+  });
+
   return (
     <CallingWorkspaceClient
       initialLeads={leads}
       projects={projects}
+      properties={properties}
       salesStaff={salesStaff}
       currentUser={{
         id: user.id,
