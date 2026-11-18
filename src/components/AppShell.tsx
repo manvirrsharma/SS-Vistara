@@ -28,6 +28,7 @@ import {
   Menu,
   X,
   FileSpreadsheet,
+  MessageSquare,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DialpadModal } from "@/components/DialpadModal";
@@ -89,6 +90,7 @@ export function AppShell({ children, user }: AppShellProps) {
     { name: t.propertiesAndUnits, href: "/properties", icon: Building2 },
     { name: t.salesFunnel, href: "/leads", icon: Users },
     { name: t.callingWorkspace, href: "/calling", icon: PhoneCall },
+    { name: "Team Chat", href: "/chat", icon: MessageSquare },
     { name: t.siteVisits, href: "/site-visits", icon: Calendar },
     { name: t.contacts, href: "/contacts", icon: Users },
     { name: "Data & Contacts", href: "/leads/import", icon: FileSpreadsheet },

@@ -309,6 +309,8 @@ model User {
   attendanceLogsVerified  Attendance[]            @relation("AttendanceVerifiedBy")
   leaveRequests           LeaveRequest[]          @relation("UserLeaveRequests")
   reviewedLeaves          LeaveRequest[]          @relation("ReviewedLeaveRequests")
+  sentMessages            ChatMessage[]           @relation("SentMessages")
+  chatParticipants        ChatParticipant[]
 }
 
 model Project {
@@ -1120,4 +1122,60 @@ model LeaveRequest {
   @@index([userId])
   @@index([status])
   @@index([startDate, endDate])
+}
+
+enum ChatType {
+  DIRECT
+  GROUP
+}
+
+model ChatRoom {
+  id           String            @id @default(uuid())
+  type         ChatType          @default(DIRECT)
+  name         String?           // For group chats (e.g. "Sales Team", "General")
+  description  String?
+  createdById  String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  lastMessageAt DateTime         @default(now())
+
+  participants ChatParticipant[]
+  messages     ChatMessage[]
+
+  @@index([updatedAt])
+  @@index([lastMessageAt])
+}
+
+model ChatParticipant {
+  id         String    @id @default(uuid())
+  roomId     String
+  userId     String
+  joinedAt   DateTime  @default(now())
+  lastReadAt DateTime  @default(now())
+
+  room ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, userId])
+  @@index([userId])
+  @@index([roomId])
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  roomId    String
+  senderId  String
+  content   String
+  fileUrl   String?
+  fileName  String?
+  fileType  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  room   ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sender User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([roomId])
+  @@index([senderId])
+  @@index([createdAt])
 }
