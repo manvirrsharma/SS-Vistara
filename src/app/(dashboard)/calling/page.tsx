@@ -119,12 +119,25 @@ export default async function CallingWorkspacePage({
     })),
   }));
 
+  // Fetch sales staff members for assignment
+  const salesStaff = await prisma.user.findMany({
+    where: { status: "ACTIVE" },
+    select: { id: true, name: true, role: true, email: true },
+    orderBy: { name: "asc" },
+  });
+
   return (
     <CallingWorkspaceClient
       initialLeads={leads}
       projects={projects}
-      currentUserId={user.id}
-      currentUserRole={user.role}
+      salesStaff={salesStaff}
+      currentUser={{
+        id: user.id,
+        name: user.name,
+        role: user.role,
+        email: user.email,
+        jobTitle: user.jobTitle,
+      }}
       initialSelectedLeadId={resolvedParams.leadId}
     />
   );
