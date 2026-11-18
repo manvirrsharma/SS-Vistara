@@ -924,17 +924,30 @@ export function DashboardOverviewClient({
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 pt-1">
-          {/* Staff */}
-          <Link
-            href="/staff"
-            className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-blue-300 hover:shadow-xs transition group block text-left"
-          >
-            <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
-              <UserCheck className="w-4 h-4" />
-            </div>
-            <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">Staff Team</div>
-            <div className="text-[10px] text-slate-500 truncate mt-0.5">{featureFigures?.staffCount || 12} Members</div>
-          </Link>
+          {/* Staff & Roles */}
+          {isOwner ? (
+            <Link
+              href="/staff/roles"
+              className="p-3 rounded-xl border border-indigo-200/80 bg-indigo-50/40 hover:bg-white hover:border-indigo-400 hover:shadow-xs transition group block text-left"
+            >
+              <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <div className="text-xs font-bold text-slate-900 group-hover:text-indigo-600 truncate">Roles & Permissions</div>
+              <div className="text-[10px] text-indigo-600 font-semibold truncate mt-0.5">RBAC & Team Access</div>
+            </Link>
+          ) : (
+            <Link
+              href="/attendance"
+              className="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-blue-300 hover:shadow-xs transition group block text-left"
+            >
+              <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+                <Clock className="w-4 h-4" />
+              </div>
+              <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 truncate">My Attendance</div>
+              <div className="text-[10px] text-slate-500 truncate mt-0.5">Punch In & Timesheet</div>
+            </Link>
+          )}
 
           {/* Properties */}
           <Link

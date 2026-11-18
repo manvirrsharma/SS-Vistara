@@ -1070,15 +1070,21 @@ export function AddEmployeeClient() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-700">CRM Role (अधिकार पातळी)</label>
+                  <label className="font-bold text-slate-700">CRM Role (अधिकार पातळी / Permissions)</label>
                   <select
                     value={formData.role}
                     onChange={(e) => handleChange("role", e.target.value)}
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 focus:bg-white text-xs font-bold text-slate-800"
                   >
-                    <option value="STAFF">STAFF (Sales Executive, Telecaller)</option>
+                    <option value="SUPER_ADMIN">SUPER_ADMIN (Full Platform Authority)</option>
+                    <option value="ADMIN">ADMIN (Agency Administrator)</option>
+                    <option value="OWNER">OWNER (Agency Owner)</option>
+                    <option value="SALES_MANAGER">SALES_MANAGER (Sales Manager / Team Lead)</option>
+                    <option value="SALES_PERSON">SALES_PERSON (Field Executive / Closer)</option>
+                    <option value="CALLING_EXECUTIVE">CALLING_EXECUTIVE (Telecaller / Lead Caller)</option>
+                    <option value="ACCOUNTS_REPORTING">ACCOUNTS_REPORTING (Financial & Audit)</option>
+                    <option value="STAFF">STAFF (General Team Member)</option>
                     <option value="AGENT">AGENT (External Channel Partner)</option>
-                    <option value="OWNER">ADMIN / OWNER (Full Access)</option>
                   </select>
                 </div>
 

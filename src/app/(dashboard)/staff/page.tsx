@@ -2,13 +2,14 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/StatusBadge";
+import { hasPermission } from "@/lib/permissions";
 import { StaffManagementClient } from "./StaffManagementClient";
 
 export default async function StaffPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  if (user.role !== "OWNER") {
+  if (!hasPermission(user.role, "staff", "view")) {
     redirect("/dashboard");
   }
 

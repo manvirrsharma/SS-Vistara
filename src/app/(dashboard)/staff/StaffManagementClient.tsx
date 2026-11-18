@@ -28,6 +28,7 @@ import {
   UserPlus,
   Building,
   Check,
+  ShieldCheck,
 } from "lucide-react";
 import { NativeCallModal, NativeCallSession } from "@/components/NativeCallModal";
 
@@ -328,14 +329,23 @@ export function StaffManagementClient({ staffMembers }: StaffManagementClientPro
           </div>
         )}
 
-        {/* Right: Add New Employee CTA */}
-        <Link
-          href="/staff/new"
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/20 transition cursor-pointer self-start lg:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add New Employee</span>
-        </Link>
+        {/* Right: Actions */}
+        <div className="flex items-center gap-2 self-start lg:self-auto">
+          <Link
+            href="/staff/roles"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition shadow-2xs"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>Roles & Permissions</span>
+          </Link>
+          <Link
+            href="/staff/new"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-500/20 transition cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add New Employee</span>
+          </Link>
+        </div>
       </div>
 
       {/* 3. Top 4 Metric KPI Cards matching screenshot */}
