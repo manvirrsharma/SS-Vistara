@@ -18,6 +18,9 @@ import {
   BarChart2,
   UserCheck,
   Clock,
+  ShieldCheck,
+  ChevronDown,
+  ChevronRight,
   Settings,
   PhoneCall,
   Calendar,
@@ -50,6 +53,7 @@ export function AppShell({ children, user }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [dialpadOpen, setDialpadOpen] = useState(false);
+  const [staffMenuOpen, setStaffMenuOpen] = useState(true);
   const [activeCallSession, setActiveCallSession] = useState<NativeCallSession | null>(null);
   const [activeCallOpen, setActiveCallOpen] = useState(false);
   const [liveKitCallSession, setLiveKitCallSession] = useState<{ name: string; phone: string } | null>(null);
@@ -67,12 +71,21 @@ export function AppShell({ children, user }: AppShellProps) {
     return pathname.startsWith(href);
   };
 
+  const isStaffActive = pathname.startsWith("/staff") || pathname.startsWith("/attendance");
+
+  const staffSubItems = [
+    ...(hasPermission(user.role, "staff", "view")
+      ? [
+          { name: "Team Directory", href: "/staff", icon: UserCheck },
+          { name: "Add Employee", href: "/staff/new", icon: UserCheck },
+          { name: "Roles & Permissions", href: "/staff/roles", icon: ShieldCheck },
+        ]
+      : []),
+    { name: "Staff Attendance", href: "/attendance", icon: Clock },
+  ];
+
   const navigation = [
     { name: t.dashboard, href: "/dashboard", icon: LayoutDashboard },
-    { name: t.attendance, href: "/attendance", icon: Clock },
-    ...(hasPermission(user.role, "staff", "view")
-      ? [{ name: t.staff, href: "/staff", icon: UserCheck }]
-      : []),
     { name: t.propertiesAndUnits, href: "/properties", icon: Building2 },
     { name: t.salesFunnel, href: "/leads", icon: Users },
     { name: t.callingWorkspace, href: "/calling", icon: PhoneCall },
@@ -181,7 +194,44 @@ export function AppShell({ children, user }: AppShellProps) {
               </div>
 
               <nav className="grid grid-cols-2 gap-1.5">
-                {navigation.map((item) => {
+                {/* Dashboard */}
+                <Link
+                  href="/dashboard"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={cn(
+                    "flex items-center px-3 py-2.5 text-xs font-medium rounded-lg transition-colors",
+                    isItemActive("/dashboard")
+                      ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-md"
+                      : "text-slate-300 hover:text-white hover:bg-slate-800/80 bg-slate-900/60 border border-slate-800/80"
+                  )}
+                >
+                  <LayoutDashboard className="w-4 h-4 mr-2 opacity-80 flex-shrink-0" />
+                  <span className="truncate">{t.dashboard}</span>
+                </Link>
+
+                {/* Staff Sub-items directly available on mobile */}
+                {staffSubItems.map((item) => {
+                  const active = pathname === item.href;
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={cn(
+                        "flex items-center px-3 py-2.5 text-xs font-medium rounded-lg transition-colors",
+                        active
+                          ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold shadow-md"
+                          : "text-slate-300 hover:text-white hover:bg-slate-800/80 bg-slate-900/60 border border-slate-800/80"
+                      )}
+                    >
+                      <Icon className="w-4 h-4 mr-2 opacity-80 flex-shrink-0" />
+                      <span className="truncate">{item.name}</span>
+                    </Link>
+                  );
+                })}
+
+                {navigation.slice(1).map((item) => {
                   const active = isItemActive(item.href);
                   const Icon = item.icon;
                   return (
@@ -270,7 +320,87 @@ export function AppShell({ children, user }: AppShellProps) {
 
         {/* Navigation links */}
         <div className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
-          {navigation.map((item) => {
+          {/* 1. Dashboard */}
+          <Link
+            href="/dashboard"
+            className={cn(
+              "flex items-center px-3 py-2.5 text-[13px] rounded-lg transition-all duration-150 group font-medium",
+              isItemActive("/dashboard")
+                ? "bg-gradient-to-r from-blue-600 to-blue-500 text-white shadow-lg shadow-blue-600/30"
+                : "text-slate-400 hover:text-white hover:bg-slate-800/70"
+            )}
+          >
+            <LayoutDashboard
+              className={cn(
+                "w-4 h-4 mr-3 flex-shrink-0 transition-transform group-hover:scale-110",
+                isItemActive("/dashboard") ? "text-white" : "text-slate-400 group-hover:text-slate-200"
+              )}
+            />
+            <span className="truncate">{t.dashboard}</span>
+          </Link>
+
+          {/* 2. Staff Main Menu with Expandable Sub-Menu */}
+          <div className="pt-0.5">
+            <button
+              type="button"
+              onClick={() => setStaffMenuOpen(!staffMenuOpen)}
+              className={cn(
+                "w-full flex items-center justify-between px-3 py-2.5 text-[13px] rounded-lg transition-all duration-150 group font-medium cursor-pointer",
+                isStaffActive
+                  ? "bg-slate-800/90 text-white border border-slate-700/60"
+                  : "text-slate-400 hover:text-white hover:bg-slate-800/70"
+              )}
+            >
+              <div className="flex items-center min-w-0">
+                <Users
+                  className={cn(
+                    "w-4 h-4 mr-3 flex-shrink-0 transition-transform group-hover:scale-110",
+                    isStaffActive ? "text-blue-400" : "text-slate-400 group-hover:text-slate-200"
+                  )}
+                />
+                <span className="truncate font-semibold">{t.staff}</span>
+              </div>
+              <ChevronDown
+                className={cn(
+                  "w-3.5 h-3.5 text-slate-400 transition-transform duration-200",
+                  staffMenuOpen ? "rotate-0" : "-rotate-90"
+                )}
+              />
+            </button>
+
+            {/* Sub-menu items */}
+            {staffMenuOpen && (
+              <div className="pl-6 pr-1 py-1 space-y-0.5 border-l border-slate-800/80 ml-5 my-1">
+                {staffSubItems.map((sub) => {
+                  const subActive = pathname === sub.href;
+                  const SubIcon = sub.icon;
+                  return (
+                    <Link
+                      key={sub.href}
+                      href={sub.href}
+                      className={cn(
+                        "flex items-center px-2.5 py-1.5 text-xs rounded-md transition-all group font-medium",
+                        subActive
+                          ? "bg-blue-600 text-white font-semibold shadow-xs"
+                          : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/60"
+                      )}
+                    >
+                      <SubIcon
+                        className={cn(
+                          "w-3.5 h-3.5 mr-2 flex-shrink-0",
+                          subActive ? "text-white" : "text-slate-500 group-hover:text-slate-300"
+                        )}
+                      />
+                      <span className="truncate">{sub.name}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* 3. Other Core Nav Items */}
+          {navigation.slice(1).map((item) => {
             const active = isItemActive(item.href);
             const Icon = item.icon;
             return (
