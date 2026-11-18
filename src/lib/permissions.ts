@@ -16,6 +16,7 @@ export type AppResource =
   | "financial_reports"
   | "operational_reports"
   | "staff"
+  | "attendance"
   | "import"
   | "export"
   | "integrations"
@@ -65,6 +66,7 @@ export const PERMISSION_MATRIX: Record<
     financial_reports: { view: { can: true, scope: "ALL" }, export: { can: true } },
     operational_reports: { view: { can: true, scope: "ALL" }, export: { can: true } },
     staff: { view: { can: true, scope: "ALL" }, create: { can: true }, edit: { can: true }, manage: { can: true } },
+    attendance: { view: { can: true, scope: "ALL" }, create: { can: true }, edit: { can: true }, approve: { can: true }, manage: { can: true }, export: { can: true } },
     import: { create: { can: true }, manage: { can: true } },
     export: { export: { can: true }, manage: { can: true } },
     integrations: { view: { can: true, scope: "ALL" }, edit: { can: true }, manage: { can: true } },
@@ -85,6 +87,7 @@ export const PERMISSION_MATRIX: Record<
     financial_reports: { view: { can: true, scope: "ALL" }, export: { can: true } },
     operational_reports: { view: { can: true, scope: "ALL" }, export: { can: true } },
     staff: { view: { can: true, scope: "ALL" }, create: { can: true }, edit: { can: true }, manage: { can: true } },
+    attendance: { view: { can: true, scope: "ALL" }, create: { can: true }, edit: { can: true }, approve: { can: true }, manage: { can: true }, export: { can: true } },
     import: { create: { can: true }, manage: { can: true } },
     export: { export: { can: true } },
     integrations: { view: { can: true, scope: "ALL" }, edit: { can: true } },
@@ -105,6 +108,7 @@ export const PERMISSION_MATRIX: Record<
     financial_reports: { view: { can: false } },
     operational_reports: { view: { can: true, scope: "ALL" }, export: { can: false } },
     staff: { view: { can: true, scope: "ALL" }, manage: { can: false } },
+    attendance: { view: { can: true, scope: "ALL" }, create: { can: true }, edit: { can: true }, approve: { can: true } },
     import: { create: { can: true } },
     export: { export: { can: false } },
     integrations: { view: { can: false } },
@@ -125,6 +129,7 @@ export const PERMISSION_MATRIX: Record<
     financial_reports: { view: { can: false } },
     operational_reports: { view: { can: false } },
     staff: { view: { can: false } },
+    attendance: { view: { can: true, scope: "ASSIGNED_ONLY" }, create: { can: true }, edit: { can: true, scope: "ASSIGNED_ONLY" } },
     import: { create: { can: false } },
     export: { export: { can: false } },
     integrations: { view: { can: false } },
@@ -145,6 +150,7 @@ export const PERMISSION_MATRIX: Record<
     financial_reports: { view: { can: false } },
     operational_reports: { view: { can: false } },
     staff: { view: { can: false } },
+    attendance: { view: { can: true, scope: "ASSIGNED_ONLY" }, create: { can: true }, edit: { can: true, scope: "ASSIGNED_ONLY" } },
     import: { create: { can: false } },
     export: { export: { can: false } },
     integrations: { view: { can: false } },
@@ -165,6 +171,7 @@ export const PERMISSION_MATRIX: Record<
     financial_reports: { view: { can: true, scope: "ALL" }, export: { can: true } },
     operational_reports: { view: { can: true, scope: "ALL" }, export: { can: true } },
     staff: { view: { can: false } },
+    attendance: { view: { can: true, scope: "ALL" }, export: { can: true } },
     import: { create: { can: false } },
     export: { export: { can: true } },
     integrations: { view: { can: false } },
@@ -185,6 +192,7 @@ export const PERMISSION_MATRIX: Record<
     financial_reports: { view: { can: true, scope: "ALL" }, export: { can: true } },
     operational_reports: { view: { can: true, scope: "ALL" }, export: { can: true } },
     staff: { view: { can: true, scope: "ALL" }, create: { can: true }, edit: { can: true }, manage: { can: true } },
+    attendance: { view: { can: true, scope: "ALL" }, create: { can: true }, edit: { can: true }, approve: { can: true }, manage: { can: true }, export: { can: true } },
     import: { create: { can: true }, manage: { can: true } },
     export: { export: { can: true }, manage: { can: true } },
     integrations: { view: { can: true, scope: "ALL" }, edit: { can: true }, manage: { can: true } },
@@ -205,6 +213,7 @@ export const PERMISSION_MATRIX: Record<
     financial_reports: { view: { can: false } },
     operational_reports: { view: { can: false } },
     staff: { view: { can: false } },
+    attendance: { view: { can: true, scope: "ASSIGNED_ONLY" }, create: { can: true }, edit: { can: true, scope: "ASSIGNED_ONLY" } },
     import: { create: { can: false } },
     export: { export: { can: false } },
     integrations: { view: { can: false } },

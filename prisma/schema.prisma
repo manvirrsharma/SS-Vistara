@@ -237,6 +237,35 @@ enum DeliveryStatus {
   MANUAL_FALLBACK
 }
 
+enum AttendanceStatus {
+  PRESENT
+  HALF_DAY
+  ABSENT
+  ON_LEAVE
+  HOLIDAY
+}
+
+enum WorkMode {
+  OFFICE
+  FIELD
+  WORK_FROM_HOME
+}
+
+enum LeaveType {
+  CASUAL
+  SICK
+  PAID
+  UNPAID
+  OTHER
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
 model User {
   id           String        @id @default(uuid())
   email        String        @unique
@@ -276,6 +305,10 @@ model User {
   deliveredProjectDetails  ProjectDeliveryLog[]    @relation("UserDeliveryLogs")
   integrationAuditEvents   IntegrationEvent[]      @relation("UserIntegrationAudit")
   employeeProfile          EmployeeProfile?
+  attendances              Attendance[]            @relation("UserAttendances")
+  attendanceLogsVerified   Attendance[]            @relation("AttendanceVerifiedBy")
+  leaveRequests            LeaveRequest[]          @relation("UserLeaveRequests")
+  reviewedLeaves           LeaveRequest[]          @relation("ReviewedLeaveRequests")
 }
 
 model Project {
@@ -1039,4 +1072,52 @@ model EmployeeProfile {
 
   @@index([employeeId])
   @@index([employmentStatus])
+}
+
+model Attendance {
+  id              String            @id @default(uuid())
+  userId          String
+  date            DateTime          @db.Date
+  checkIn         DateTime?
+  checkOut        DateTime?
+  workMode        WorkMode          @default(OFFICE)
+  status          AttendanceStatus  @default(PRESENT)
+  checkInNotes    String?
+  checkOutNotes   String?
+  verifiedById    String?
+  totalMinutes    Int?              // Calculated duration between checkIn and checkOut
+  isManualEntry   Boolean           @default(false)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  user            User              @relation("UserAttendances", fields: [userId], references: [id], onDelete: Cascade)
+  verifiedBy      User?             @relation("AttendanceVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, date])
+  @@index([userId])
+  @@index([date])
+  @@index([status])
+}
+
+model LeaveRequest {
+  id              String            @id @default(uuid())
+  userId          String
+  leaveType       LeaveType         @default(CASUAL)
+  startDate       DateTime          @db.Date
+  endDate         DateTime          @db.Date
+  totalDays       Decimal           @default(1) @db.Decimal(4, 1)
+  reason          String
+  status          LeaveStatus       @default(PENDING)
+  reviewedById    String?
+  reviewRemarks   String?
+  reviewedAt      DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  user            User              @relation("UserLeaveRequests", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy      User?             @relation("ReviewedLeaveRequests", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+  @@index([startDate, endDate])
 }

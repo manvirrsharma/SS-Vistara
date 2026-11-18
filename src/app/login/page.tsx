@@ -9,8 +9,8 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
 
-  const [email, setEmail] = useState("owner@agency.com");
-  const [password, setPassword] = useState("Admin@123456");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -39,19 +39,6 @@ function LoginForm() {
       setError(message);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const setCredentials = (role: "owner" | "staff1" | "staff2") => {
-    if (role === "owner") {
-      setEmail("owner@agency.com");
-      setPassword("Admin@123456");
-    } else if (role === "staff1") {
-      setEmail("amit.verma@agency.com");
-      setPassword("Staff@123456");
-    } else {
-      setEmail("priya.nair@agency.com");
-      setPassword("Staff@123456");
     }
   };
 
@@ -107,38 +94,7 @@ function LoginForm() {
         </button>
       </form>
 
-      {/* Preset Account Selector */}
-      <div className="mt-6 pt-4 border-t border-[#E7E5DE]">
-        <span className="text-[11px] text-[#4B4D46] block mb-2 text-center">
-          Demo Quick-Fill Credentials
-        </span>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <button
-            type="button"
-            onClick={() => setCredentials("owner")}
-            className="p-2 rounded-md border border-[#E7E5DE] btn-3d-secondary text-[11px] text-[#111210] font-medium cursor-pointer"
-          >
-            Owner
-            <span className="block text-[10px] text-[#4B4D46] font-normal">Rajesh</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCredentials("staff1")}
-            className="p-2 rounded-md border border-[#E7E5DE] btn-3d-secondary text-[11px] text-[#111210] font-medium cursor-pointer"
-          >
-            Sales Staff
-            <span className="block text-[10px] text-[#4B4D46] font-normal">Amit</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setCredentials("staff2")}
-            className="p-2 rounded-md border border-[#E7E5DE] btn-3d-secondary text-[11px] text-[#111210] font-medium cursor-pointer"
-          >
-            Leasing Staff
-            <span className="block text-[10px] text-[#4B4D46] font-normal">Priya</span>
-          </button>
-        </div>
-      </div>
+      {/* Preset Account Selector removed */}
     </div>
   );
 }

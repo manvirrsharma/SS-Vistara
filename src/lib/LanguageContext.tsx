@@ -18,6 +18,7 @@ export interface Translations {
   expenses: string;
   reports: string;
   staff: string;
+  attendance: string;
   settings: string;
   signOut: string;
   logOut: string;
@@ -114,6 +115,7 @@ export const translations: Record<Language, Translations> = {
     expenses: "Expenses",
     reports: "Reports",
     staff: "Staff",
+    attendance: "Staff Attendance",
     settings: "Settings",
     signOut: "Sign Out",
     logOut: "Log out",
@@ -200,6 +202,7 @@ export const translations: Record<Language, Translations> = {
     expenses: "खर्च (व्यय)",
     reports: "रिपोर्ट्स और विश्लेषण",
     staff: "कर्मचारी दल (स्टाफ़)",
+    attendance: "स्टाफ़ उपस्थिति (हाजिरी)",
     settings: "सेटिंग्स व नीतियां",
     signOut: "साइन आउट",
     logOut: "लॉग आउट",
@@ -286,6 +289,7 @@ export const translations: Record<Language, Translations> = {
     expenses: "खर्च व हिशोब",
     reports: "अहवाल व आकडेवारी",
     staff: "कर्मचारी व्यवस्थापन",
+    attendance: "कर्मचारी हजेरी",
     settings: "सेटिंग्ज व नियम",
     signOut: "साइन आउट",
     logOut: "लॉग आउट",

@@ -17,6 +17,7 @@ import {
   Receipt,
   BarChart2,
   UserCheck,
+  Clock,
   Settings,
   PhoneCall,
   Calendar,
@@ -68,6 +69,7 @@ export function AppShell({ children, user }: AppShellProps) {
 
   const navigation = [
     { name: t.dashboard, href: "/dashboard", icon: LayoutDashboard },
+    { name: t.attendance, href: "/attendance", icon: Clock },
     ...(hasPermission(user.role, "staff", "view")
       ? [{ name: t.staff, href: "/staff", icon: UserCheck }]
       : []),
