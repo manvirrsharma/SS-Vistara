@@ -72,9 +72,13 @@ export function AppShell({ children, user }: AppShellProps) {
     return pathname.startsWith(href);
   };
 
-  const isStaffActive = pathname.startsWith("/staff") || pathname.startsWith("/attendance");
+  const isStaffActive =
+    pathname.startsWith("/staff") ||
+    pathname.startsWith("/attendance") ||
+    pathname.startsWith("/chat");
 
   const staffSubItems = [
+    { name: "Team Chat", href: "/chat", icon: MessageSquare },
     ...(hasPermission(user.role, "staff", "view")
       ? [
           { name: "Team Directory", href: "/staff", icon: UserCheck },
